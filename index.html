@@ -4,22 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>MINI Cooper Clubman 2013 左駕駕艙模擬器</title>
-  <meta name="description" content="專為小朋友打造的 2013 MINI Cooper Clubman (R55 LCI) 左駕一體式互動駕艙模擬器 PWA：奶油白雙條香檳飾條引擎蓋前擋、方向盤單圓轉速表、鑰匙插槽＋START/STOP、中央超大圓形時速表、米奇頭恆溫空調、5 組鍍鉻飛機撥桿排、SPORT 模式與可開關手套箱。" />
+  <meta name="description" content="專為小朋友打造的 2013 MINI Cooper Clubman (R55 LCI) 左駕一體式互動駕艙模擬器 PWA：寫實正圓大型中央時速表與 Visual Boost 螢幕、奶油白雙條香檳飾條引擎蓋前擋、方向盤單圓轉速表、鑰匙插槽＋START/STOP、5 組鍍鉻飛機撥桿排與可開關手套箱。" />
   <meta name="theme-color" content="#090a0d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=2" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=2" />
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="manifest" href="./manifest.json?v=3" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=3" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
   <div class="rotate-overlay" id="rotate-overlay">
     <div class="rotate-icon">📱</div>
     <h2>請將 iPhone 橫放啟動駕艙</h2>
-    <p>橫放就能操作整台 2013 MINI Cooper Clubman (R55) 的招牌大圓時速表、單圓轉速表與飛機撥桿排喔！</p>
+    <p>橫放就能看到 2013 MINI Cooper Clubman (R55) 寫實大型正圓中央儀表螢幕與完整左駕駕艙喔！</p>
     <button class="rotate-dismiss" id="rotate-dismiss" type="button">先以目前方向預覽</button>
   </div>
 
@@ -39,14 +39,13 @@
     <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
 
     <!-- =====================================================
-         AUTHENTIC 2013 MINI COOPER CLUBMAN (R55 LCI) LHD COCKPIT
+         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN (R55 LCI) LHD COCKPIT
          Top (33%): Panoramic Pepper White + 2 Cool Champagne Stripes Hood
          Bottom (67%): Authentic R55 LHD 3-Zone Dashboard
            - Left (28%): Single Column Tachometer + Turn Signals + Key Slot & START/STOP + 3-Spoke MINI Wheel + Wiper Stalk
-           - Center (46%): Giant Circular Center Speedometer (Hazard at 12 o'clock + Perimeter Speedo + Fuel Arc + Visual Boost Screen)
-                           + Iconic R55 MINI-Wing Single-Zone Auto HVAC
-                           + 5 Chrome Aircraft Toggle Switches (左窗 / 前霧燈 / 中控鎖 / 對開尾門 / 右窗)
-                           + Steptronic Shifter (P/R/N/D) + SPORT + 氛圍燈
+           - Center (46%): TRUE 1:1 GIANT PHOTOREALISTIC CIRCULAR CENTER SPEEDOMETER & VISUAL BOOST SCREEN
+                           flanked by realistic circular chrome vents & compact left/right HVAC wings,
+                           above 5 Chrome Aircraft Toggle Switches & Steptronic Shifter + SPORT + Mood Light
            - Right (26%): Cool Champagne R55 Passenger Dash + Openable Glovebox (5 Toys)
          ===================================================== -->
     <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman R55 一體式駕艙模擬器">
@@ -60,7 +59,6 @@
         <div class="sunglasses-tint" id="sunglasses-tint"></div>
         <div class="flashlight-beam" id="flashlight-beam"></div>
         <div class="ac-breeze-bar" id="ac-breeze-bar"></div>
-        <!-- Subtle side-window open breeze indicators synced with Left/Right Chrome Window Toggles -->
         <div class="window-edge window-edge-l" id="win-edge-l"><span>左窗開</span></div>
         <div class="window-edge window-edge-r" id="win-edge-r"><span>右窗開</span></div>
         <div class="pillar-left"></div>
@@ -81,29 +79,33 @@
 
         <!-- =================================================
              DRIVER ZONE (Left 28%): Authentic R55 LHD Setup
-             1) Single Round Column-Mounted Tachometer (RPM + Digital KM/H & Gear)
-             2) Left/Right Turn Signal Buttons
-             3) Key Fob Slot + Round START/STOP Button (right of column!)
-             4) 3-Spoke MINI Winged Emblem Steering Wheel
-             5) Wiper / Washer Stalk
              ================================================= -->
         <div class="dash-zone zone-driver" id="panel-left">
           <img class="zone-bg" src="./assets/left_driver.jpg" alt="2013 MINI Cooper Clubman 駕駛座左駕儀表板" />
 
-          <!-- Authentic R55 Single Round Tachometer + Flanking Turn Signals + Right-Side Key/Start Dock -->
           <div class="r55-driver-top">
             <button class="signal-btn signal-l" id="sig-l" type="button" aria-label="左轉方向燈" title="左轉燈">◀</button>
 
             <!-- Single Circular Column-Mounted R55 Tachometer -->
             <div class="r55-tach" id="r55-tach" aria-label="MINI R55 單圓轉速表">
               <svg class="tach-dial-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <!-- Chrome bezel & dark face -->
-                <circle cx="60" cy="60" r="57" fill="#121214" stroke="rgba(225,222,216,0.72)" stroke-width="3.2" />
-                <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,140,26,0.3)" stroke-width="1" />
-                <!-- Scale arc 0..8 x1000 RPM (redline 6.5..8) -->
-                <path d="M 19 81 A 46 46 0 1 1 92 27" fill="none" stroke="rgba(255,176,92,0.52)" stroke-width="2.4" stroke-dasharray="2.5 5.6" />
+                <defs>
+                  <radialGradient id="tachFaceGrad" cx="50%" cy="42%" r="58%">
+                    <stop offset="0%" stop-color="#262523" />
+                    <stop offset="68%" stop-color="#141416" />
+                    <stop offset="100%" stop-color="#08080a" />
+                  </radialGradient>
+                  <linearGradient id="tachChrome" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f2f4f7" />
+                    <stop offset="35%" stop-color="#8b9099" />
+                    <stop offset="70%" stop-color="#dfe4eb" />
+                    <stop offset="100%" stop-color="#4e5259" />
+                  </linearGradient>
+                </defs>
+                <circle cx="60" cy="60" r="57.5" fill="url(#tachFaceGrad)" stroke="url(#tachChrome)" stroke-width="3.4" />
+                <circle cx="60" cy="60" r="52.5" fill="none" stroke="rgba(212,185,150,0.34)" stroke-width="1" />
+                <path d="M 19 81 A 46 46 0 1 1 92 27" fill="none" stroke="rgba(255,176,92,0.58)" stroke-width="2.4" stroke-dasharray="2.5 5.6" />
                 <path d="M 92 27 A 46 46 0 0 1 103 76" fill="none" stroke="#ff3b30" stroke-width="3.2" stroke-dasharray="3 3.5" />
-                <!-- RPM numerals -->
                 <g fill="#f3dec4" font-size="8.5" font-weight="800" font-family="system-ui, sans-serif" text-anchor="middle">
                   <text x="27" y="79">0</text>
                   <text x="23" y="59">1</text>
@@ -116,15 +118,12 @@
                 </g>
                 <text x="60" y="39" text-anchor="middle" fill="#a89e90" font-size="6.2" font-weight="700" letter-spacing="0.5">x1000 RPM</text>
               </svg>
-              <!-- Green Blinker Tell-Tales inside Tachometer -->
               <div class="tach-blinkers">
                 <span class="blinker" id="blink-l">◀</span>
                 <span class="blinker" id="blink-r">▶</span>
               </div>
-              <!-- Sweeping Orange Tachometer Needle -->
               <div class="tach-needle" id="needle-rpm"></div>
               <div class="tach-hub"></div>
-              <!-- Authentic Dual Orange LCD Readouts in Lower Half of R55 Tachometer -->
               <div class="tach-lcd-stack">
                 <div class="tach-lcd-top" id="tach-speed-lcd">0 <small>km/h</small></div>
                 <div class="tach-lcd-bot">
@@ -136,7 +135,6 @@
 
             <div class="r55-right-col-controls">
               <button class="signal-btn signal-r" id="sig-r" type="button" aria-label="右轉方向燈" title="右轉燈">▶</button>
-              <!-- Authentic LHD R55 Key Slot + START/STOP Button (right side of steering column!) -->
               <div class="r55-ignition-dock" aria-label="MINI 圓形鑰匙孔與引擎啟停鍵">
                 <button class="r55-key-slot" id="btn-key" type="button" aria-label="MINI 圓形感應鑰匙插槽" title="點我插入／取出 MINI 圓形鑰匙">
                   <span class="key-ring"></span>
@@ -153,7 +151,7 @@
             </div>
           </div>
 
-          <!-- Interactive 2013 MINI 3-Spoke Leather Steering Wheel with Authentic MINI Winged Emblem -->
+          <!-- Interactive 2013 MINI 3-Spoke Leather Steering Wheel -->
           <div class="steering-wrap">
             <div class="steering-wheel" id="steering-wheel" aria-label="MINI 方向盤（可左右拖曳轉向，點中央 MINI 飛翼廠徽按喇叭）">
               <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
@@ -202,7 +200,7 @@
             </div>
           </div>
 
-          <!-- Wiper / Washer Stalk (往上撥噴水 / 往下撥雨刷) -->
+          <!-- Wiper / Washer Stalk -->
           <div class="stalk-assembly" id="stalk-assembly" aria-label="方向盤下方撥桿：往上噴水，往下雨刷">
             <button class="stalk-btn up" id="stalk-up" type="button">▲ 噴水</button>
             <div class="stalk-lever-visual">
@@ -214,49 +212,123 @@
         </div>
 
         <!-- =================================================
-             CENTER CONSOLE ZONE (Center 46%): PURE 2013 MINI R55 LCI
-             1) Giant Circular Center Speedometer (Hazard at 12 o'clock + Perimeter Speedo Ring + Curved Orange Fuel Gauge + Visual Boost Screen)
-             2) Iconic R55 MINI-Wing Single-Zone Auto Climate Control
-             3) 5 Chrome Aircraft Toggle Switches (左窗 / 前霧燈 / 中控鎖 / 對開尾門 / 右窗)
-             4) Lower Console: MINI Steptronic Gear Shifter (P/R/N/D) + SPORT + 氛圍燈
+             CENTER CONSOLE ZONE (Center 46%):
+             TRUE 1:1 PHOTOREALISTIC GIANT CIRCULAR MINI SPEEDOMETER & SCREEN
+             + Flanking Realistic Chrome Vents & Left/Right Climate Wings
+             + 5 Chrome Aircraft Toggle Switches
+             + MINI Round-Ball Steptronic Shifter + SPORT + Mood Light
              ================================================= -->
         <div class="dash-zone zone-center" id="panel-center">
           <div class="console-inner">
 
-            <!-- ① GIANT CIRCULAR CENTER SPEEDOMETER POD (招牌超大圓形中央時速表＋Visual Boost 螢幕) -->
-            <div class="r55-speedo-pod" id="r55-speedo-pod" aria-label="MINI R55 中央大圓時速表與 Visual Boost 螢幕">
-              <!-- Flanking iconic circular chrome vent accents -->
-              <div class="center-vent-deco left" aria-hidden="true"></div>
-              <div class="center-vent-deco right" aria-hidden="true"></div>
+            <!-- ① HERO ROW: LEFT CLIMATE WING + GIANT 1:1 PHOTOREALISTIC CIRCULAR MINI INSTRUMENT + RIGHT HVAC WING -->
+            <div class="r55-hero-stage">
 
-              <!-- Authentic 12 o'clock Hazard Triangle Button built into top crown of Center Speedo -->
-              <button class="r55-hazard-crown" id="btn-hazard" type="button" aria-label="雙黃警示燈" title="雙黃警示燈">⚠</button>
+              <!-- LEFT FLANK: Realistic Circular Chrome Air Vent + MINI Single-Zone Temp / AUTO / A/C Wing -->
+              <aside class="r55-side-wing wing-left" aria-label="左側圓形出風口與恆溫空調控制">
+                <div class="mini-round-vent" aria-hidden="true">
+                  <div class="vent-blades"></div>
+                  <div class="vent-knob"></div>
+                </div>
+                <div class="side-hvac-card">
+                  <div class="hvac-dial-top">
+                    <button class="dial-step" id="temp-minus" type="button" aria-label="降低溫度">−</button>
+                    <div class="r55-temp-lcd">
+                      <span class="lcd-temp off" id="lcd-temp">--°</span>
+                      <div class="lcd-badges">
+                        <span class="lcd-badge" id="lcd-auto">AUTO</span>
+                        <span class="lcd-badge" id="lcd-ac">A/C</span>
+                      </div>
+                    </div>
+                    <button class="dial-step" id="temp-plus" type="button" aria-label="升高溫度">+</button>
+                  </div>
+                  <button class="btn-auto" id="btn-auto" type="button">AUTO</button>
+                  <div class="wing-row">
+                    <button class="hw-btn wing-pill" id="btn-ac" type="button"><span class="led"></span><span>❄ A/C</span></button>
+                    <button class="hw-btn wing-pill" id="btn-recirc" type="button"><span class="led"></span><span>循環</span></button>
+                  </div>
+                </div>
+              </aside>
 
-              <!-- Outer Circular Speedometer Bezel + Perimeter Scale + Sweeping Orange Speed Pointer + Fuel Arc -->
-              <div class="speedo-ring-shell">
-                <svg class="speedo-ring-svg" viewBox="0 0 360 156" preserveAspectRatio="none" aria-hidden="true">
-                  <!-- Top arched speedometer scale bar (0..240 km/h) -->
-                  <path d="M 18 118 Q 22 14 180 12 Q 338 14 342 118" fill="none" stroke="rgba(222,206,184,0.34)" stroke-width="5" stroke-linecap="round" />
-                  <path d="M 18 118 Q 22 14 180 12 Q 338 14 342 118" fill="none" stroke="rgba(255,140,26,0.68)" stroke-width="2.5" stroke-dasharray="3 9" />
-                  <!-- Live Speed Progress Arc along top circular rim -->
-                  <path id="speedo-arc-progress" d="M 18 118 Q 22 14 180 12 Q 338 14 342 118" fill="none" stroke="#ff8c1a" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0 520" />
-                  <!-- Perimeter Speed Numerals cleanly aligned above Visual Boost screen -->
-                  <g fill="#f0dec6" font-size="8" font-weight="800" font-family="system-ui, sans-serif" text-anchor="middle">
-                    <text x="48" y="15">40</text>
-                    <text x="92" y="12">80</text>
-                    <text x="142" y="10">120</text>
-                    <text x="218" y="10">160</text>
-                    <text x="268" y="12">200</text>
-                    <text x="308" y="15">240</text>
+              <!-- CENTER HERO: TRUE 1:1 PHOTOREALISTIC GIANT CIRCULAR MINI CENTER INSTRUMENT -->
+              <div class="r55-giant-circle" id="r55-speedo-pod" aria-label="2013 MINI R55 寫實大型正圓中央儀表螢幕">
+                <!-- Authentic 12 o'clock Red Triangular Hazard Warning Button at Crown -->
+                <button class="r55-hazard-crown" id="btn-hazard" type="button" aria-label="雙黃警示燈" title="雙黃警示燈">⚠</button>
+
+                <!-- Photorealistic 1:1 SVG Dial Ring: Chrome Bezel, Cool Champagne Metallic Ring, 270° 0..240 km/h Scale, Rotating Outer Orange Needle & Curved Orange Fuel Arc -->
+                <svg class="giant-dial-svg" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <defs>
+                    <!-- Multi-stop photorealistic polished chrome bezel gradient -->
+                    <linearGradient id="bezelChrome" x1="12%" y1="6%" x2="88%" y2="94%">
+                      <stop offset="0%" stop-color="#f7f9fc" />
+                      <stop offset="18%" stop-color="#aeb5be" />
+                      <stop offset="38%" stop-color="#4e535b" />
+                      <stop offset="56%" stop-color="#e5eaf0" />
+                      <stop offset="78%" stop-color="#69707a" />
+                      <stop offset="100%" stop-color="#d8dee6" />
+                    </linearGradient>
+                    <!-- Cool Champagne Hyde Park metallic inner ring -->
+                    <linearGradient id="bezelChampagne" x1="15%" y1="10%" x2="85%" y2="90%">
+                      <stop offset="0%" stop-color="#ebd7bc" />
+                      <stop offset="30%" stop-color="#b59a78" />
+                      <stop offset="65%" stop-color="#7c664c" />
+                      <stop offset="100%" stop-color="#d9c1a0" />
+                    </linearGradient>
+                    <!-- Deep glossy anthracite dial face -->
+                    <radialGradient id="dialFace" cx="50%" cy="38%" r="58%">
+                      <stop offset="0%" stop-color="#292725" />
+                      <stop offset="58%" stop-color="#141416" />
+                      <stop offset="100%" stop-color="#070709" />
+                    </radialGradient>
+                    <!-- Curved upper glass dome specular sheen -->
+                    <linearGradient id="glassSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+                      <stop offset="48%" stop-color="rgba(255,255,255,0.04)" />
+                      <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+                    </linearGradient>
+                    <filter id="orangeGlow" x="-40%" y="-40%" width="180%" height="180%">
+                      <feGaussianBlur stdDeviation="2.5" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Outer Padded Anthracite Housing -->
+                  <circle cx="160" cy="160" r="159" fill="#18181b" />
+                  <!-- Polished Chrome Bezel Ring -->
+                  <circle cx="160" cy="160" r="155" fill="none" stroke="url(#bezelChrome)" stroke-width="5.5" />
+                  <!-- Cool Champagne Metallic Ring -->
+                  <circle cx="160" cy="160" r="149" fill="url(#dialFace)" stroke="url(#bezelChampagne)" stroke-width="5.2" />
+                  <!-- Piano Black Inner Bevel Step -->
+                  <circle cx="160" cy="160" r="144" fill="none" stroke="#08080b" stroke-width="3" />
+                  <circle cx="160" cy="160" r="142" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" />
+
+                  <!-- 270° Speedometer Scale Track (-135deg to +135deg, r=136) -->
+                  <path d="M 63.8 256.2 A 136 136 0 1 1 256.2 256.2" fill="none" stroke="rgba(232,220,202,0.22)" stroke-width="4.5" stroke-linecap="round" />
+                  <!-- Fine graduated tick marks (generated dynamically in JS for razor-sharp 270° accuracy!) -->
+                  <g id="speedo-ticks-layer"></g>
+                  <!-- Active glowing orange speed arc along perimeter -->
+                  <path id="speedo-arc-progress" d="M 63.8 256.2 A 136 136 0 1 1 256.2 256.2" fill="none" stroke="#ff8c1a" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 660" filter="url(#orangeGlow)" />
+
+                  <!-- REAL ROTATING OUTER-RING MINI ORANGE SPEEDOMETER NEEDLE (pivots around center 160,160!) -->
+                  <g id="speedo-needle-group" transform="rotate(-135 160 160)">
+                    <polygon points="160,14 155,34 165,34" fill="#ff7d14" stroke="#ffe1b0" stroke-width="0.9" filter="url(#orangeGlow)" />
+                    <rect x="158.6" y="16" width="2.8" height="20" rx="1.4" fill="#ffb866" />
                   </g>
+
+                  <!-- Inner Recessed Chrome Ring framing Visual Boost Screen -->
+                  <circle cx="160" cy="160" r="112" fill="none" stroke="rgba(225,216,204,0.26)" stroke-width="1.2" />
+
+                  <!-- Bottom 6 o'clock Curved Orange Fuel Arc Backdrop -->
+                  <path d="M 106 276 A 128 128 0 0 0 214 276" fill="none" stroke="rgba(255,140,26,0.16)" stroke-width="7" stroke-linecap="round" />
+
+                  <!-- Subtle Curved Dome Glass Reflection over top hemisphere -->
+                  <ellipse cx="160" cy="78" rx="118" ry="56" fill="url(#glassSheen)" />
                 </svg>
 
-                <!-- Live Sweeping Orange Perimeter Speedo Pointer Dot/Needle -->
-                <div class="speedo-pointer-track" aria-hidden="true">
-                  <div class="speedo-pointer-badge" id="speedo-pointer-badge">0 <small>km/h</small></div>
-                </div>
-
-                <!-- MINI Visual Boost 6.5" Infotainment Screen nested inside the Giant Circle -->
+                <!-- Recessed MINI Visual Boost 6.5" Infotainment Screen inside the Heart of the Giant Circle -->
                 <div class="mini-screen" id="mini-screen">
                   <div class="screen-content">
                     <div class="screen-pane active" id="pane-home">
@@ -278,64 +350,60 @@
 
                     <div class="screen-pane" id="pane-nav">
                       <div class="nav-map">
-                        <svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice">
-                          <rect width="300" height="100" fill="#121c26" />
-                          <path d="M 0 22 Q 80 12 160 40 T 300 28 L 300 100 L 0 100 Z" fill="#173445" />
-                          <path d="M 22 98 C 80 72, 120 70, 150 56 S 220 26, 286 12" fill="none" stroke="#222d38" stroke-width="14" stroke-linecap="round" />
-                          <path d="M 22 98 C 80 72, 120 70, 150 56 S 220 26, 286 12" fill="none" stroke="#ff9a2e" stroke-width="4" stroke-dasharray="8 5" stroke-linecap="round" />
-                          <g id="nav-arrow" transform="translate(150, 56)">
+                        <svg viewBox="0 0 300 110" preserveAspectRatio="xMidYMid slice">
+                          <rect width="300" height="110" fill="#121c26" />
+                          <path d="M 0 26 Q 80 14 160 44 T 300 30 L 300 110 L 0 110 Z" fill="#173445" />
+                          <path d="M 22 108 C 80 80, 120 76, 150 60 S 220 28, 286 14" fill="none" stroke="#222d38" stroke-width="14" stroke-linecap="round" />
+                          <path d="M 22 108 C 80 80, 120 76, 150 60 S 220 28, 286 14" fill="none" stroke="#ff9a2e" stroke-width="4" stroke-dasharray="8 5" stroke-linecap="round" />
+                          <g id="nav-arrow" transform="translate(150, 60)">
                             <polygon points="0,-10 7,8 0,4 -7,8" fill="#ff9a2e" stroke="#ffffff" stroke-width="1.4" />
                           </g>
                         </svg>
-                        <span class="nav-badge">海岸公路 · MINI Visual Boost 導航</span>
+                        <span class="nav-badge">海岸公路 · MINI 導航</span>
                       </div>
                     </div>
 
                     <div class="screen-pane radio-pane" id="pane-radio">
                       <div class="radio-info">
                         <span class="radio-station" id="radio-station">海德公園兜風曲</span>
-                        <span class="radio-sub" id="radio-sub">FM 98.7 · MINI Harman Kardon</span>
+                        <span class="radio-sub" id="radio-sub">FM 98.7 · Harman Kardon</span>
                       </div>
-                      <div class="eq-bars" id="eq-bars">
-                        <span></span><span></span><span></span><span></span>
-                      </div>
-                      <div class="radio-btns">
-                        <button class="mini-ctrl" id="radio-play" type="button">▶</button>
-                        <button class="mini-ctrl" id="radio-next" type="button">⏭</button>
+                      <div class="radio-bottom-row">
+                        <div class="eq-bars" id="eq-bars">
+                          <span></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="radio-btns">
+                          <button class="mini-ctrl" id="radio-play" type="button">▶</button>
+                          <button class="mini-ctrl" id="radio-next" type="button">⏭</button>
+                        </div>
                       </div>
                     </div>
 
                     <div class="screen-pane" id="pane-camera">
                       <div class="cam-view">
                         <canvas id="camera-canvas"></canvas>
-                        <span class="cam-rec">● MINI CAM</span>
-                        <span class="cam-label" id="cam-label">倒車顯影 · 請注意後方</span>
+                        <span class="cam-rec">● CAM</span>
+                        <span class="cam-label" id="cam-label">倒車顯影</span>
                       </div>
                     </div>
 
-                    <!-- Clubman Vehicle Status: Top-Down Pepper White + Twin Champagne Stripes + Split Rear Barn Doors + Fog/Window Visuals -->
+                    <!-- Clubman Vehicle Status -->
                     <div class="screen-pane vehicle-pane" id="pane-clubman">
                       <div class="mini-diagram-box" id="mini-diagram-box" title="點車身也可開關對開尾門">
                         <svg class="mini-top-svg" viewBox="0 0 118 58" xmlns="http://www.w3.org/2000/svg">
                           <rect x="14" y="9" width="90" height="40" rx="12" fill="var(--mood-soft, rgba(255,140,26,0.18))" />
-                          <!-- Fog light cones (shown when 前霧燈 toggle is ON) -->
-                          <polygon class="svg-fog-beam" points="95,15 116,7 116,25" fill="rgba(255,224,130,0.65)" />
-                          <polygon class="svg-fog-beam" points="95,43 116,33 116,51" fill="rgba(255,224,130,0.65)" />
-                          <!-- Pepper White Clubman Body -->
+                          <polygon class="svg-fog-beam" points="95,15 116,7 116,25" fill="rgba(255,224,130,0.68)" />
+                          <polygon class="svg-fog-beam" points="95,43 116,33 116,51" fill="rgba(255,224,130,0.68)" />
                           <rect x="20" y="13" width="76" height="32" rx="10" fill="#f3efe3" stroke="#9e8f79" stroke-width="1.4" />
-                          <!-- Two Cool Champagne Bonnet Stripes -->
                           <path d="M 75 18 L 93 19.5 L 93 23.5 L 75 23 Z" fill="#b79b78" />
                           <path d="M 75 35 L 93 34.5 L 93 38.5 L 75 40 Z" fill="#b79b78" />
                           <rect x="81" y="27" width="6" height="4" rx="1.5" fill="#2a2d33" />
                           <ellipse cx="93.5" cy="17.5" rx="2.2" ry="3.2" fill="#fff4d6" stroke="#c8ced6" stroke-width="0.9" />
                           <ellipse cx="93.5" cy="40.5" rx="2.2" ry="3.2" fill="#fff4d6" stroke="#c8ced6" stroke-width="0.9" />
                           <path d="M 67 16 L 75 18 L 75 40 L 67 42 Z" fill="#1c242e" />
-                          <!-- Cool Champagne Roof -->
                           <rect x="26" y="16.5" width="41" height="25" rx="5" fill="#bfa584" stroke="#8a7459" stroke-width="1" />
-                          <!-- Left & Right Window Highlight Bars (glow cyan when rolled down) -->
                           <rect class="svg-win-l" x="48" y="12.5" width="18" height="2.4" rx="1" fill="#46c8ff" />
                           <rect class="svg-win-r" x="48" y="43.1" width="18" height="2.4" rx="1" fill="#46c8ff" />
-                          <!-- Rear Split Barn Doors -->
                           <g class="svg-barn-top" id="svg-barn-top">
                             <rect x="18" y="15" width="4" height="13.5" rx="1.5" fill="#f3efe3" stroke="#ff9a2e" stroke-width="1" />
                           </g>
@@ -344,17 +412,10 @@
                           </g>
                         </svg>
                       </div>
-                      <div class="vehicle-stat">
-                        <span class="val" id="veh-mode">一般 NORMAL</span>
-                        <span class="lbl">駕馭模式</span>
-                      </div>
-                      <div class="vehicle-stat">
-                        <span class="val" id="veh-doors">尾門關·已解鎖</span>
-                        <span class="lbl">車門／中控鎖</span>
-                      </div>
-                      <div class="vehicle-stat">
-                        <span class="val" id="veh-angle">0°</span>
-                        <span class="lbl">前輪轉角</span>
+                      <div class="vehicle-stats-row">
+                        <span class="v-chip" id="veh-mode">NORMAL</span>
+                        <span class="v-chip" id="veh-doors">尾門關</span>
+                        <span class="v-chip" id="veh-angle">0°</span>
                       </div>
                     </div>
                   </div>
@@ -368,74 +429,58 @@
                   </div>
                 </div>
 
-                <!-- Iconic R55 Bottom Curved Orange Segmented Fuel Gauge + Mini Status Icons -->
-                <div class="r55-fuel-bar" aria-label="油量表與狀態燈">
-                  <span class="fuel-tag">⛽ E</span>
-                  <div class="fuel-segs" id="fuel-segs">
-                    <span class="fseg lit"></span><span class="fseg lit"></span><span class="fseg lit"></span>
-                    <span class="fseg lit"></span><span class="fseg lit"></span><span class="fseg lit"></span>
-                    <span class="fseg lit"></span><span class="fseg lit"></span>
-                  </div>
-                  <span class="fuel-tag">F</span>
-                  <span class="speedo-tell" id="tell-fog">霧燈</span>
-                  <span class="speedo-tell" id="tell-lock">🔒鎖</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- ② ICONIC R55 "MINI WING / MICKEY-MOUSE" SINGLE-ZONE AUTO CLIMATE PANEL -->
-            <div class="r55-hvac-unit" aria-label="MINI R55 米奇頭單區自動恆溫空調面板">
-              <!-- Left Wing: Fan Speed + Defrost -->
-              <div class="hvac-wing hvac-wing-l">
-                <div class="wing-row">
-                  <button class="wing-btn" id="fan-minus" type="button" aria-label="減少風量">風−</button>
-                  <div class="fan-bars" id="fan-bars" aria-label="風量格數">
-                    <span class="fan-bar"></span>
-                    <span class="fan-bar"></span>
-                    <span class="fan-bar"></span>
-                    <span class="fan-bar"></span>
-                    <span class="fan-bar"></span>
-                    <span class="fan-bar"></span>
-                    <span class="fan-bar"></span>
-                  </div>
-                  <button class="wing-btn" id="fan-plus" type="button" aria-label="增加風量">風+</button>
-                </div>
-                <div class="wing-row">
-                  <button class="hw-btn wing-pill" id="btn-fdefrost" type="button"><span class="led"></span><span>前除霧</span></button>
-                  <button class="hw-btn wing-pill" id="btn-rdefrost" type="button"><span class="led"></span><span>後除霧</span></button>
-                </div>
-              </div>
-
-              <!-- Center Round Orange R55 Temperature & AUTO Dial -->
-              <div class="hvac-center-dial">
-                <div class="hvac-dial-top">
-                  <button class="dial-step" id="temp-minus" type="button" aria-label="降低溫度">−</button>
-                  <div class="r55-temp-lcd">
-                    <span class="lcd-temp off" id="lcd-temp">--°</span>
-                    <div class="lcd-badges">
-                      <span class="lcd-badge" id="lcd-auto">AUTO</span>
-                      <span class="lcd-badge" id="lcd-ac">A/C</span>
+                <!-- Bottom 6 o'clock Iconic Curved Orange Fuel Gauge + Tell-Tales inside the Giant Circle -->
+                <div class="circle-fuel-dock" aria-label="油量表與狀態指示燈">
+                  <div class="fuel-row">
+                    <span class="fuel-tag">E</span>
+                    <div class="fuel-segs" id="fuel-segs">
+                      <span class="fseg lit"></span><span class="fseg lit"></span><span class="fseg lit"></span>
+                      <span class="fseg lit"></span><span class="fseg lit"></span><span class="fseg lit"></span>
+                      <span class="fseg lit"></span><span class="fseg lit"></span>
                     </div>
+                    <span class="fuel-tag">F</span>
                   </div>
-                  <button class="dial-step" id="temp-plus" type="button" aria-label="升高溫度">+</button>
+                  <div class="tell-row">
+                    <span class="speedo-tell" id="tell-fog">霧燈</span>
+                    <span class="speedo-kmh-mini" id="speedo-pointer-badge">0 km/h</span>
+                    <span class="speedo-tell" id="tell-lock">🔒鎖</span>
+                  </div>
                 </div>
-                <button class="btn-auto" id="btn-auto" type="button">AUTO</button>
               </div>
 
-              <!-- Right Wing: A/C + Recirc + Audio + Rain -->
-              <div class="hvac-wing hvac-wing-r">
-                <div class="wing-row">
-                  <button class="hw-btn wing-pill" id="btn-ac" type="button"><span class="led"></span><span>❄ A/C</span></button>
-                  <button class="hw-btn wing-pill" id="btn-recirc" type="button"><span class="led"></span><span>循環</span></button>
+              <!-- RIGHT FLANK: Realistic Circular Chrome Air Vent + Fan / Defrost / Audio / Rain Wing -->
+              <aside class="r55-side-wing wing-right" aria-label="右側圓形出風口與風量除霧控制">
+                <div class="mini-round-vent" aria-hidden="true">
+                  <div class="vent-blades"></div>
+                  <div class="vent-knob"></div>
                 </div>
-                <div class="wing-row">
-                  <button class="hw-btn wing-pill" id="btn-audio-short" type="button"><span>🎵 音響</span></button>
-                  <button class="hw-btn wing-pill" id="btn-rain" type="button"><span class="led"></span><span>🌧 下雨</span></button>
+                <div class="side-hvac-card">
+                  <div class="wing-row fan-row">
+                    <button class="wing-btn" id="fan-minus" type="button" aria-label="減少風量">−</button>
+                    <div class="fan-bars" id="fan-bars" aria-label="風量格數">
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                    </div>
+                    <button class="wing-btn" id="fan-plus" type="button" aria-label="增加風量">+</button>
+                  </div>
+                  <div class="wing-row">
+                    <button class="hw-btn wing-pill" id="btn-fdefrost" type="button"><span class="led"></span><span>前除霧</span></button>
+                    <button class="hw-btn wing-pill" id="btn-rdefrost" type="button"><span class="led"></span><span>後除霧</span></button>
+                  </div>
+                  <div class="wing-row">
+                    <button class="hw-btn wing-pill" id="btn-audio-short" type="button"><span>🎵 音響</span></button>
+                    <button class="hw-btn wing-pill" id="btn-rain" type="button"><span class="led"></span><span>🌧 下雨</span></button>
+                  </div>
                 </div>
-              </div>
+              </aside>
             </div>
 
-            <!-- ③ ICONIC 2013 MINI R55 ROW OF 5 CHROME AIRCRAFT TOGGLE SWITCHES (招牌鍍鉻飛機撥桿排) -->
+            <!-- ② ICONIC 2013 MINI R55 ROW OF 5 CHROME AIRCRAFT TOGGLE SWITCHES -->
             <div class="r55-toggle-bank" aria-label="MINI 招牌鍍鉻飛機撥桿開關排">
               <button class="chrome-toggle" id="tog-win-l" type="button" aria-label="駕駛座電動窗撥桿">
                 <span class="tog-led"></span>
@@ -464,7 +509,7 @@
               </button>
             </div>
 
-            <!-- ④ LOWER CONSOLE: MINI Round Ball Steptronic Shifter (P/R/N/D) + SPORT + 氛圍燈 -->
+            <!-- ③ LOWER CONSOLE: MINI Round Ball Steptronic Shifter (P/R/N/D) + SPORT + 氛圍燈 -->
             <div class="lower-console" aria-label="MINI 排檔座與 SPORT 模式">
               <div class="gear-cluster">
                 <div class="mini-shifter" id="mini-shifter" title="MINI 6速 Steptronic 圓球排檔">P</div>
@@ -514,6 +559,6 @@
     </section>
   </main>
 
-  <script src="./app.js?v=2"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>

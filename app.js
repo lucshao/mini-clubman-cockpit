@@ -920,15 +920,21 @@
     updateEngineHumAudio();
 
     const kmh = Math.round(Math.abs(roadSpeed));
-    // Update R55 Column Tachometer digital speed LCD + Giant Center Speedometer perimeter arc & badge
+    // Update R55 Column Tachometer digital speed LCD + Giant 1:1 Center Speedometer rotating needle & 270° arc
     const tachSpdEl = document.getElementById('tach-speed-lcd');
     if (tachSpdEl) tachSpdEl.innerHTML = `${kmh} <small>km/h</small>`;
     const badgeEl = document.getElementById('speedo-pointer-badge');
-    if (badgeEl) badgeEl.innerHTML = `${kmh} <small>km/h</small>`;
+    if (badgeEl) badgeEl.textContent = `${kmh} km/h`;
+    const speedFrac = Math.min(240, Math.abs(roadSpeed)) / 240;
     const arcEl = document.getElementById('speedo-arc-progress');
     if (arcEl) {
-      const arcFill = (Math.min(240, Math.abs(roadSpeed)) / 240) * 425;
-      arcEl.setAttribute('stroke-dasharray', `${arcFill.toFixed(1)} 520`);
+      const arcFill = speedFrac * 641;
+      arcEl.setAttribute('stroke-dasharray', `${arcFill.toFixed(1)} 660`);
+    }
+    const needleGrp = document.getElementById('speedo-needle-group');
+    if (needleGrp) {
+      const needleDeg = -135 + speedFrac * 270;
+      needleGrp.setAttribute('transform', `rotate(${needleDeg.toFixed(2)} 160 160)`);
     }
 
     const homeGearEl = document.getElementById('home-gear');
@@ -1525,9 +1531,9 @@
     diag.classList.toggle('fog-on', state.engineOn && state.fogLightOn);
     diag.classList.toggle('win-l-open', state.windowLeftOpen);
     diag.classList.toggle('win-r-open', state.windowRightOpen);
-    document.getElementById('veh-mode').textContent = state.sportMode ? '運動 SPORT' : '一般 NORMAL';
+    document.getElementById('veh-mode').textContent = state.sportMode ? 'SPORT' : 'NORMAL';
     document.getElementById('veh-doors').textContent =
-      `${state.splitDoorsOpen ? '尾門開' : '尾門關'}·${state.doorsLocked ? '已上鎖' : '已解鎖'}`;
+      state.splitDoorsOpen ? '尾門開' : (state.doorsLocked ? '已上鎖' : '尾門關');
     document.getElementById('veh-angle').textContent = `${Math.round(state.steerAngle)}°`;
 
     document.getElementById('sig-l').classList.toggle('active', state.engineOn && state.signal === 'L');
@@ -2120,6 +2126,44 @@
     }
   }
 
+  function buildGiantSpeedoDial() {
+    const layer = document.getElementById('speedo-ticks-layer');
+    if (!layer) return;
+    const ns = 'http://www.w3.org/2000/svg';
+    const cx = 160, cy = 160;
+    for (let kmh = 0; kmh <= 240; kmh += 10) {
+      const deg = -135 + (kmh / 240) * 270;
+      const rad = (deg - 90) * (Math.PI / 180);
+      const isMajor = kmh % 20 === 0;
+      const rOut = 141.5;
+      const rIn = isMajor ? 134 : 137;
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', (cx + Math.cos(rad) * rIn).toFixed(1));
+      line.setAttribute('y1', (cy + Math.sin(rad) * rIn).toFixed(1));
+      line.setAttribute('x2', (cx + Math.cos(rad) * rOut).toFixed(1));
+      line.setAttribute('y2', (cy + Math.sin(rad) * rOut).toFixed(1));
+      line.setAttribute('stroke', isMajor ? '#f3e3cc' : 'rgba(235, 215, 188, 0.52)');
+      line.setAttribute('stroke-width', isMajor ? '2.2' : '1.2');
+      line.setAttribute('stroke-linecap', 'round');
+      layer.appendChild(line);
+
+      if (isMajor && kmh !== 120) {
+        const rTxt = 125.5;
+        const txt = document.createElementNS(ns, 'text');
+        txt.setAttribute('x', (cx + Math.cos(rad) * rTxt).toFixed(1));
+        txt.setAttribute('y', (cy + Math.sin(rad) * rTxt + 3.0).toFixed(1));
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('fill', kmh % 40 === 0 ? '#f8ebd8' : 'rgba(238, 220, 196, 0.72)');
+        txt.setAttribute('font-size', kmh % 40 === 0 ? '8.8' : '7.0');
+        txt.setAttribute('font-weight', '800');
+        txt.setAttribute('font-family', 'system-ui, sans-serif');
+        txt.textContent = String(kmh);
+        layer.appendChild(txt);
+      }
+    }
+  }
+
+  buildGiantSpeedoDial();
   bindEvents();
   render();
   requestAnimationFrame(() => {
