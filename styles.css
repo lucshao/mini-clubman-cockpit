@@ -274,12 +274,12 @@ html, body {
 }
 
 /* =========================================================
-   DRIVER ZONE (Left 28%): Authentic R55 LHD Single Tach + Key/Start
+   DRIVER ZONE (Left 28%): Authentic R55 LHD Single Tach + Symmetrical Signals + START above Stalk
    ========================================================= */
 .r55-driver-top {
-  position: absolute; top: 2%; left: 2%; right: 2%; height: 44%;
-  display: grid; grid-template-columns: 52px minmax(92px, 1fr) 74px;
-  align-items: start; justify-items: center; gap: 4px; z-index: 14;
+  position: absolute; top: 2%; left: 2%; right: 2%; height: 34%;
+  display: grid; grid-template-columns: 52px minmax(92px, 146px) 52px;
+  align-items: end; justify-content: center; justify-items: center; gap: 6px; z-index: 14;
 }
 .r55-tach {
   position: relative; width: min(100%, 146px); aspect-ratio: 1; border-radius: 50%;
@@ -311,8 +311,9 @@ html, body {
 .tach-gear { font-size: 10.5px; font-weight: 900; color: #ffba66; }
 .tach-sub { font-size: 7.5px; font-weight: 700; color: #e6c69c; letter-spacing: 0.03em; white-space: nowrap; }
 
+/* Symmetrical Turn Signal Switches at Lower-Left & Lower-Right of Round Tachometer */
 .signal-btn {
-  width: 48px; height: 44px; margin-top: 20px; border-radius: 12px;
+  width: 50px; height: 42px; margin-bottom: 4px; border-radius: 12px;
   border: 1.5px solid rgba(212, 185, 150, 0.38); background: linear-gradient(180deg, #323134, #16161a);
   color: #f4eee4; font-size: 18px; font-weight: 800; display: flex; align-items: center; justify-content: center;
   cursor: pointer; z-index: 16; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.2);
@@ -320,24 +321,6 @@ html, body {
 }
 .signal-btn:active { transform: scale(0.93); }
 .signal-btn.active { background: linear-gradient(180deg, rgba(34, 211, 122, 0.44), rgba(14, 122, 68, 0.58)); border-color: var(--mini-green); color: #caffdf; box-shadow: 0 0 16px rgba(34, 211, 122, 0.68); }
-
-.r55-right-col-controls { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
-.r55-right-col-controls .signal-r { margin-top: 2px; width: 56px; height: 36px; font-size: 16px; }
-.r55-ignition-dock {
-  display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 4px;
-  border-radius: 14px; background: rgba(14, 14, 18, 0.9); border: 1.5px solid rgba(212, 185, 150, 0.38);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72); width: 72px;
-}
-.r55-key-slot {
-  width: 56px; height: 24px; border-radius: 999px; border: 1.5px solid rgba(205, 210, 218, 0.45);
-  background: linear-gradient(180deg, #1b1d22, #0d0e12); display: flex; align-items: center; justify-content: center;
-  gap: 3px; cursor: pointer; padding: 0 4px; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-}
-.r55-key-slot .key-ring { width: 9px; height: 9px; border-radius: 50%; border: 1.8px solid #9aa2ad; background: #23262c; flex: 0 0 9px; }
-.r55-key-slot .key-lbl { font-size: 8.5px; font-weight: 800; color: #d6cab8; white-space: nowrap; }
-.r55-key-slot.inserted { border-color: var(--mini-orange); background: linear-gradient(180deg, rgba(255, 140, 26, 0.26), rgba(40, 24, 10, 0.85)); box-shadow: 0 0 10px rgba(255, 140, 26, 0.35); }
-.r55-key-slot.inserted .key-ring { border-color: #ffd399; background: radial-gradient(circle, #ff9a2e, #8c4200); }
-.r55-key-slot.inserted .key-lbl { color: #ffe3b8; }
 
 .hw-btn {
   position: relative; border-radius: 8px; border: 1.4px solid rgba(212, 185, 150, 0.26);
@@ -352,10 +335,15 @@ html, body {
 .hw-btn.on-blue { border-color: rgba(70, 200, 255, 0.9); color: #ccf2ff; }
 .hw-btn.on-blue .led { background: var(--ice-blue); box-shadow: 0 0 7px var(--ice-blue); }
 
-.hw-btn.btn-engine {
-  width: 56px; height: 56px; background: linear-gradient(145deg, #e2dcd4 0%, #9b9286 48%, #635c54 100%);
+/* Floating START STOP ENGINE button cleanly positioned just above the wiper/washer stalk */
+.hw-btn.btn-engine.r55-start-float {
+  position: absolute;
+  right: calc(2% + 12px);
+  bottom: calc(4% + 136px);
+  z-index: 16;
+  width: 60px; height: 60px; background: linear-gradient(145deg, #e2dcd4 0%, #9b9286 48%, #635c54 100%);
   border: 1.5px solid rgba(255, 250, 240, 0.82); border-radius: 50%; padding: 3.5px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72), inset 0 1px 1px rgba(255, 255, 255, 0.68);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.78), inset 0 1px 1px rgba(255, 255, 255, 0.68);
 }
 .eng-cap {
   width: 100%; height: 100%; border-radius: 50%;
@@ -842,53 +830,178 @@ html, body {
 }
 
 /* =========================================================
-   PASSENGER ZONE (Right 26%): R55 Glovebox & Toys
+   PASSENGER ZONE (Right 26%): Full Right Vent + Openable Upper Secret Box + Lower Glovebox
    ========================================================= */
 .glovebox-img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: 92% center;
+  pointer-events: none;
   transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s ease;
-  -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 84%, transparent 100%);
-  mask-image: linear-gradient(270deg, #000 0%, #000 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(270deg, #000 0%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(270deg, #000 0%, #000 90%, transparent 100%);
 }
 .glovebox-img.open-img { opacity: 0; transform: scale(1.02); }
 .zone-passenger.gb-open .glovebox-img.open-img { opacity: 1; transform: scale(1); }
 .zone-passenger.gb-open .glovebox-img.closed-img { opacity: 0; }
+
+/* Positioned cleanly ABOVE the right circular chrome air vent so vent is 100% unobstructed */
 .passenger-vent-tag {
-  position: absolute; top: 22%; right: 7%; z-index: 11; padding: 3px 9px; border-radius: 999px;
-  background: rgba(12, 14, 18, 0.84); border: 1px solid rgba(70, 200, 255, 0.55); color: #a6e5ff;
-  font-size: 10px; font-weight: 700; opacity: 0; transition: opacity 0.3s;
+  position: absolute; top: 6%; right: 6%; z-index: 15; padding: 3px 9px; border-radius: 999px;
+  background: rgba(12, 14, 18, 0.86); border: 1px solid rgba(70, 200, 255, 0.58); color: #a6e5ff;
+  font-size: 10px; font-weight: 700; opacity: 0; transition: opacity 0.3s; pointer-events: none;
 }
 .passenger-vent-tag.on { opacity: 1; }
-.glovebox-toggle-closed { position: absolute; left: 10%; right: 6%; top: 52%; height: 36%; z-index: 12; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+/* Authentic 2013 MINI R55 Openable Upper Secret Compartment (上層隱藏置物盒) over Cool Champagne panel */
+.upper-secret-box {
+  position: absolute;
+  left: 4%;
+  width: 55%;
+  top: 30%;
+  height: 20%;
+  z-index: 16;
+  perspective: 420px;
+}
+.upper-box-cavity {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #251c14 0%, #100d0b 65%, #080706 100%);
+  border: 1.5px solid rgba(212, 185, 150, 0.62);
+  box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.92), 0 6px 16px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 4px 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.upper-secret-box.open .upper-box-cavity {
+  opacity: 1;
+  pointer-events: auto;
+}
+.upper-box-led {
+  position: absolute;
+  top: 2px;
+  left: 20%;
+  right: 20%;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #ffcf86;
+  box-shadow: 0 2px 10px rgba(255, 190, 95, 0.95);
+}
+.upper-box-items {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 3px;
+}
+.ub-item {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1.4px solid rgba(255, 222, 170, 0.56);
+  background: rgba(24, 22, 20, 0.88);
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+  transition: transform 0.14s, border-color 0.18s;
+}
+.ub-item:active { transform: scale(0.86) rotate(-8deg); border-color: var(--mini-orange); }
+.upper-box-close {
+  border: 1px solid rgba(212, 185, 150, 0.45);
+  background: rgba(14, 14, 18, 0.92);
+  color: #f4eadb;
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1.5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.upper-box-lid {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  border: 1.4px solid rgba(235, 214, 185, 0.5);
+  background: linear-gradient(180deg, rgba(220, 198, 168, 0.22) 0%, rgba(152, 128, 98, 0.16) 100%);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: top center;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+}
+.upper-secret-box.open .upper-box-lid {
+  transform: rotateX(78deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.ub-pill-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 14, 14, 0.82);
+  border: 1.2px solid rgba(212, 185, 150, 0.72);
+  color: #f7e6cd;
+  font-size: 10.5px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.58);
+}
+
+.glovebox-toggle-closed { position: absolute; left: 6%; right: 16%; top: 56%; height: 34%; z-index: 12; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .gb-pill-hint {
-  display: inline-flex; align-items: center; gap: 5px; padding: 10px 14px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 5px; padding: 9px 13px; border-radius: 999px;
   background: rgba(14, 14, 18, 0.88); border: 1.5px solid rgba(255, 140, 26, 0.76); color: #ffe3b8;
-  font-size: 12.5px; font-weight: 800; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65); animation: gentlePulse 2.4s ease-in-out infinite;
+  font-size: 12px; font-weight: 800; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65); animation: gentlePulse 2.4s ease-in-out infinite;
 }
 @keyframes gentlePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
 .zone-passenger.gb-open .glovebox-toggle-closed { display: none; }
 .glovebox-items {
-  position: absolute; left: 10%; right: 6%; top: 56%; height: 24%; z-index: 14; display: flex;
+  position: absolute; left: 4%; right: 10%; top: 58%; height: 22%; z-index: 14; display: flex;
   align-items: center; justify-content: space-around; opacity: 0; pointer-events: none;
   transform: translateY(8px) scale(0.92); transition: opacity 0.28s 0.1s, transform 0.28s 0.1s;
 }
 .zone-passenger.gb-open .glovebox-items { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
 .gb-item {
-  width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid rgba(255, 222, 170, 0.54);
-  background: rgba(20, 20, 24, 0.85); font-size: 21px; display: flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 10px; border: 1.5px solid rgba(255, 222, 170, 0.54);
+  background: rgba(20, 20, 24, 0.85); font-size: 20px; display: flex; align-items: center; justify-content: center;
   cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.68); transition: transform 0.15s, border-color 0.2s, background 0.2s;
 }
 .gb-item:active { transform: scale(0.86) rotate(-8deg); }
 .gb-item.active { background: rgba(255, 140, 26, 0.38); border-color: var(--mini-orange); box-shadow: 0 0 12px var(--mini-orange-glow); }
 .glovebox-close-btn {
-  position: absolute; left: 18%; right: 18%; bottom: 5%; z-index: 15; padding: 9px 14px; border-radius: 999px;
+  position: absolute; left: 12%; right: 16%; bottom: 4%; z-index: 15; padding: 8px 12px; border-radius: 999px;
   border: 1.5px solid rgba(212, 185, 150, 0.42); background: rgba(14, 14, 18, 0.92); color: #f4eee4;
-  font-size: 12px; font-weight: 800; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.22s;
+  font-size: 11.5px; font-weight: 800; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.22s;
 }
 .zone-passenger.gb-open .glovebox-close-btn { opacity: 1; pointer-events: auto; }
 .floating-tissue { position: absolute; left: 50%; top: 52%; font-size: 32px; pointer-events: none; z-index: 20; opacity: 0; transform: translate(-50%, 0); }
 .floating-tissue.pop { animation: tissuePop 1.1s ease-out forwards; }
 @keyframes tissuePop { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.5); } 30% { opacity: 1; transform: translate(-50%, -26px) scale(1.1) rotate(-8deg); } 100% { opacity: 0; transform: translate(-45%, -68px) scale(0.95) rotate(12deg); } }
+
+/* Brief vintage camera flash overlay */
+.camera-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #fff9eb;
+  opacity: 0;
+  pointer-events: none;
+}
+.camera-flash.snap { animation: camSnap 0.42s ease-out forwards; }
+@keyframes camSnap {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
 
 /* =========================================================
    iPhone Safari Landscape (~844x390 / 932x430) — True 1:1 Giant Circle + ZERO Overlap!
@@ -903,8 +1016,13 @@ html, body {
   .hud-brand, .splitdoor-hud { font-size: 8.5px; padding: 2px 8px; }
   .windshield-mirror { height: 16px; min-width: 88px; font-size: 7.5px; }
 
-  .r55-driver-top { top: 1.5%; left: 2%; right: 2%; height: 44%; grid-template-columns: 38px minmax(80px, 1fr) 64px; gap: 2px; }
-  .r55-tach { width: min(100%, 96px); }
+  /* Symmetrical Lower-Left & Lower-Right Turn Signals around Round Tachometer */
+  .r55-driver-top {
+    top: 1.5%; left: 2%; right: 2%; height: 37%;
+    grid-template-columns: 42px minmax(80px, 94px) 42px;
+    align-items: end; justify-content: center; gap: 4px;
+  }
+  .r55-tach { width: min(100%, 92px); }
   .tach-blinkers { top: 26%; gap: 10px; font-size: 9px; }
   .tach-lcd-top { font-size: 8.5px; padding: 0.5px 2px; }
   .tach-lcd-top small { font-size: 5.5px; }
@@ -912,14 +1030,14 @@ html, body {
   .tach-gear { font-size: 8.5px; }
   .tach-sub { font-size: 6px; }
 
-  .signal-btn { width: 36px; height: 32px; margin-top: 10px; font-size: 14px; border-radius: 9px; }
-  .r55-right-col-controls { gap: 3px; }
-  .r55-right-col-controls .signal-r { margin-top: 0; width: 48px; height: 26px; font-size: 13px; }
-  .r55-ignition-dock { width: 62px; padding: 3px 3px; gap: 3px; border-radius: 10px; }
-  .r55-key-slot { width: 52px; height: 18px; padding: 0 3px; }
-  .r55-key-slot .key-ring { width: 7px; height: 7px; flex: 0 0 7px; }
-  .r55-key-slot .key-lbl { font-size: 7px; }
-  .hw-btn.btn-engine { width: 42px; height: 42px; padding: 2.5px; }
+  .signal-btn { width: 40px; height: 32px; margin-bottom: 1px; font-size: 14px; border-radius: 9px; }
+
+  /* START/STOP button cleanly positioned just above ▲ 噴水 with clear vertical gap! */
+  .hw-btn.btn-engine.r55-start-float {
+    right: calc(2% + 12px);
+    bottom: calc(2% + 92px);
+    width: 44px; height: 44px; padding: 2.5px;
+  }
   .eng-start, .eng-mid { font-size: 6.8px; }
   .eng-stop { font-size: 5px; }
 
@@ -980,14 +1098,20 @@ html, body {
   .mini-console-btns { gap: 3px; }
   .mini-console-btn { min-height: 24px; font-size: 9px; padding: 2px 4px; border-radius: 6px; }
 
-  .gb-pill-hint { padding: 7px 11px; font-size: 10.5px; }
-  .gb-item { width: 30px; height: 30px; font-size: 16px; border-radius: 8px; }
-  .glovebox-close-btn { padding: 6px 10px; font-size: 10px; }
+  /* Passenger Upper Secret Box & Glovebox on iPhone Landscape */
+  .passenger-vent-tag { top: 4%; right: 4%; font-size: 8.5px; padding: 2px 7px; }
+  .upper-secret-box { left: 3%; width: 57%; top: 30%; height: 21%; }
+  .ub-pill-hint { padding: 3px 7px; font-size: 8.8px; }
+  .ub-item { width: 25px; height: 25px; font-size: 14px; border-radius: 6px; }
+  .upper-box-close { font-size: 7.5px; padding: 1px 7px; }
+  .gb-pill-hint { padding: 6px 10px; font-size: 9.8px; }
+  .gb-item { width: 28px; height: 28px; font-size: 15px; border-radius: 7px; }
+  .glovebox-close-btn { padding: 5px 9px; font-size: 9.5px; }
 }
 
 @media (max-height: 350px) {
-  .r55-tach { width: min(100%, 82px); }
-  .hw-btn.btn-engine { width: 36px; height: 36px; }
+  .r55-tach { width: min(100%, 80px); }
+  .hw-btn.btn-engine.r55-start-float { width: 38px; height: 38px; bottom: calc(2% + 78px); }
   .r55-giant-circle { max-height: 150px; }
   .mini-round-vent { width: 26px; height: 26px; }
   .r55-toggle-bank { height: 31px; }

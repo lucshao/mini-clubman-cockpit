@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=3" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=3" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=3" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="manifest" href="./manifest.json?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=4" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -133,23 +133,17 @@
               </div>
             </div>
 
-            <div class="r55-right-col-controls">
-              <button class="signal-btn signal-r" id="sig-r" type="button" aria-label="右轉方向燈" title="右轉燈">▶</button>
-              <div class="r55-ignition-dock" aria-label="MINI 圓形鑰匙孔與引擎啟停鍵">
-                <button class="r55-key-slot" id="btn-key" type="button" aria-label="MINI 圓形感應鑰匙插槽" title="點我插入／取出 MINI 圓形鑰匙">
-                  <span class="key-ring"></span>
-                  <span class="key-lbl" id="key-lbl">插鑰匙</span>
-                </button>
-                <button class="hw-btn btn-engine" id="btn-engine" type="button" aria-label="START STOP ENGINE 引擎啟停鍵">
-                  <span class="eng-cap">
-                    <span class="eng-word eng-start">START</span>
-                    <span class="eng-word eng-mid">STOP</span>
-                    <span class="eng-word eng-stop">ENGINE</span>
-                  </span>
-                </button>
-              </div>
-            </div>
+            <button class="signal-btn signal-r" id="sig-r" type="button" aria-label="右轉方向燈" title="右轉燈">▶</button>
           </div>
+
+          <!-- START STOP ENGINE round button positioned just above the wiper/washer stalk -->
+          <button class="hw-btn btn-engine r55-start-float" id="btn-engine" type="button" aria-label="START STOP ENGINE 引擎啟停鍵">
+            <span class="eng-cap">
+              <span class="eng-word eng-start">START</span>
+              <span class="eng-word eng-mid">STOP</span>
+              <span class="eng-word eng-stop">ENGINE</span>
+            </span>
+          </button>
 
           <!-- Interactive 2013 MINI 3-Spoke Leather Steering Wheel -->
           <div class="steering-wrap">
@@ -531,15 +525,33 @@
         </div>
 
         <!-- =================================================
-             PASSENGER ZONE (Right 26%): R55 Cool Champagne Dash & Glovebox
+             PASSENGER ZONE (Right 26%): R55 Cool Champagne Upper Secret Box + Full Right Vent + Lower Glovebox
              ================================================= -->
         <div class="dash-zone zone-passenger" id="panel-right">
-          <img class="glovebox-img closed-img" src="./assets/right_closed.jpg" alt="2013 MINI Cooper Clubman 副駕駛座手套箱（關閉）" />
+          <img class="glovebox-img closed-img" src="./assets/right_closed.jpg" alt="2013 MINI Cooper Clubman 副駕駛座（含完整右側出風口與上層置物盒）" />
           <img class="glovebox-img open-img" src="./assets/right_open.jpg" alt="2013 MINI Cooper Clubman 副駕駛座手套箱（開啟）" />
 
           <div class="passenger-vent-tag" id="passenger-vent-tag">❄ 23°C · 2格</div>
 
-          <button class="glovebox-toggle-closed" id="glovebox-open-btn" type="button" aria-label="打開手套箱">
+          <!-- Authentic 2013 MINI R55 Openable Upper Secret Compartment (上層隱藏置物盒) -->
+          <div class="upper-secret-box" id="upper-secret-box" aria-label="MINI 經典上層隱藏置物盒">
+            <!-- Dark velvet interior revealed when lid flips upward -->
+            <div class="upper-box-cavity">
+              <div class="upper-box-led"></div>
+              <div class="upper-box-items">
+                <button class="ub-item" id="ub-key" type="button" title="MINI 備用鑰匙">🔑</button>
+                <button class="ub-item" id="ub-candy" type="button" title="英倫水果糖">🍬</button>
+                <button class="ub-item" id="ub-cam" type="button" title="復古底片機">📸</button>
+              </div>
+              <button class="upper-box-close" id="upper-close-btn" type="button" aria-label="關上上層置物盒">關上</button>
+            </div>
+            <!-- Cool Champagne Lid that flips upward on click -->
+            <button class="upper-box-lid" id="upper-open-btn" type="button" aria-label="打開上層隱藏置物盒">
+              <span class="ub-pill-hint">上層置物盒</span>
+            </button>
+          </div>
+
+          <button class="glovebox-toggle-closed" id="glovebox-open-btn" type="button" aria-label="打開下層手套箱">
             <span class="gb-pill-hint">把手 · 點開手套箱</span>
           </button>
 
@@ -559,6 +571,7 @@
     </section>
   </main>
 
-  <script src="./app.js?v=3"></script>
+  <div class="camera-flash" id="camera-flash"></div>
+  <script src="./app.js?v=4"></script>
 </body>
 </html>

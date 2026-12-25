@@ -14,7 +14,6 @@
 
   const state = {
     muted: false,
-    keyInserted: false,
     engineOn: false,
     gear: 'P',
     sportMode: false,
@@ -40,6 +39,7 @@
     wiperMode: 0,
     washerActive: false,
     autoWipeCount: 0,
+    upperBoxOpen: false,
     gloveboxOpen: false,
     sunglassesOn: false,
     flashlightOn: false,
@@ -1446,11 +1446,6 @@
     document.getElementById('hud-engine-dot').classList.toggle('on', state.engineOn);
     document.getElementById('splitdoor-hud').classList.toggle('open', state.splitDoorsOpen);
 
-    // R55 Key Slot & START/STOP
-    const btnKey = document.getElementById('btn-key');
-    btnKey.classList.toggle('inserted', state.keyInserted);
-    document.getElementById('key-lbl').textContent = state.keyInserted ? '鑰匙中' : '插鑰匙';
-
     const btnEngine = document.getElementById('btn-engine');
     btnEngine.classList.toggle('running', state.engineOn);
     btnEngine.classList.toggle('start-invite', !state.engineOn);
@@ -1549,6 +1544,7 @@
       state.washerActive ? 'WASH' : state.wiperMode > 0 ? `WIPER ${state.wiperMode}` : (state.sportMode && state.engineOn ? 'SPORT' : (on ? `${state.cabinTemp}°C` : 'MINI'));
 
     document.getElementById('steering-wheel').style.transform = `rotate(${state.steerAngle}deg)`;
+    document.getElementById('upper-secret-box').classList.toggle('open', state.upperBoxOpen);
     document.getElementById('panel-right').classList.toggle('gb-open', state.gloveboxOpen);
     document.getElementById('gb-sun').classList.toggle('active', state.sunglassesOn);
     document.getElementById('gb-flash').classList.toggle('active', state.flashlightOn);
@@ -1556,7 +1552,7 @@
     document.getElementById('home-ac').textContent = on ? `${state.cabinTemp}°C · ${state.fanLevel}格` : '已關閉';
     document.getElementById('home-gear').textContent = `${state.gear} 檔`;
     document.getElementById('home-doors').textContent = state.splitDoorsOpen ? '對開尾門已開' : (state.doorsLocked ? '中控已上鎖' : '尾門已關');
-    document.getElementById('home-engine').textContent = state.engineOn ? (state.sportMode ? 'SPORT 啟動' : '已啟動') : (state.keyInserted ? '鑰匙待機' : '未點火');
+    document.getElementById('home-engine').textContent = state.engineOn ? (state.sportMode ? 'SPORT 啟動' : '已啟動') : '未點火';
     document.getElementById('nav-arrow').setAttribute('transform', `translate(150, 56) rotate(${state.steerAngle * 0.7})`);
 
     document.querySelectorAll('.screen-tab').forEach((t) => {
@@ -1671,29 +1667,10 @@
       resizeCanvas();
     });
 
-    // R55 Round Key Slot
-    document.getElementById('btn-key').addEventListener('click', () => {
-      if (state.keyInserted && state.engineOn) {
-        playLockedChime();
-        showToast('🔑 請先按「STOP」熄火，才能取出 MINI 圓形鑰匙喔！');
-        return;
-      }
-      state.keyInserted = !state.keyInserted;
-      playClick(state.keyInserted ? 980 : 540, 0.065, 0.22);
-      if (state.keyInserted) {
-        setTimeout(() => playChime([659.25, 880], 0.12), 110);
-        showToast('🔑 MINI 圓形鑰匙已插入！按下旁邊 START 發動引擎');
-      } else {
-        showToast('🔑 MINI 圓形鑰匙已取出');
-      }
-      render();
-    });
-
-    // R55 Column-Side START/STOP ENGINE Button
+    // R55 START/STOP ENGINE Button
     document.getElementById('btn-engine').addEventListener('click', () => {
       state.engineOn = !state.engineOn;
       if (state.engineOn) {
-        state.keyInserted = true;
         playEngineStart();
         showToast('🚗 MINI 引擎啟動！準備享受 Go-Kart 駕馭樂趣');
       } else {
@@ -2067,6 +2044,40 @@
       e.stopPropagation();
       playHorn();
       showToast('📢 叭叭！（MINI 雙音喇叭）');
+    });
+
+    // Authentic 2013 MINI R55 Openable Upper Secret Compartment (上層隱藏置物盒)
+    document.getElementById('upper-open-btn').addEventListener('click', () => {
+      state.upperBoxOpen = true;
+      playGloveboxSound(true);
+      showToast('✨ 發現 MINI 隱藏上層置物盒！點裡面小寶物看看');
+      render();
+    });
+    document.getElementById('upper-close-btn').addEventListener('click', () => {
+      state.upperBoxOpen = false;
+      playGloveboxSound(false);
+      showToast('上層置物盒已關妥');
+      render();
+    });
+    document.getElementById('ub-key').addEventListener('click', () => {
+      playDoorLock(false);
+      setTimeout(() => playChime([880, 1174.66], 0.14), 120);
+      showToast('🔑 找到 MINI 經典圓形備用鑰匙！');
+    });
+    document.getElementById('ub-candy').addEventListener('click', () => {
+      playChime([523.25, 659.25, 783.99, 1046.5], 0.15);
+      showToast('🍬 偷吃一顆倫敦水果糖，開車心情超好！');
+    });
+    document.getElementById('ub-cam').addEventListener('click', () => {
+      playClick(1420, 0.04, 0.25);
+      setTimeout(() => playClick(680, 0.05, 0.18), 75);
+      const fl = document.getElementById('camera-flash');
+      if (fl) {
+        fl.classList.remove('snap');
+        void fl.offsetWidth;
+        fl.classList.add('snap');
+      }
+      showToast('📸 喀嚓！拍下海邊公路兜風紀念照！');
     });
 
     document.getElementById('glovebox-open-btn').addEventListener('click', () => {
