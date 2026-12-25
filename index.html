@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MINI Cooper Clubman 2013 左駕駕艙模擬器</title>
+  <meta name="description" content="專為小朋友打造的 2013 MINI Cooper Clubman (R55) 左駕一體式互動駕艙模擬器 PWA：奶油白雙條香檳飾條引擎蓋全景前擋、噴水雨刷、MINI 飛翼方向盤喇叭、AUTO 23°C 2格風量、SPORT 模式、對開尾門、MINI 氛圍燈與可開關手套箱。" />
+  <meta name="theme-color" content="#090a0d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
+  <link rel="manifest" href="./manifest.json?v=1" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=1" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=1" />
+  <link rel="stylesheet" href="./styles.css?v=1" />
+</head>
+<body>
+  <!-- Portrait phone prompt -->
+  <div class="rotate-overlay" id="rotate-overlay">
+    <div class="rotate-icon">📱</div>
+    <h2>請將 iPhone 橫放啟動駕艙</h2>
+    <p>橫放就能看到整台 2013 MINI Cooper Clubman 的雙飾條引擎蓋前擋玻璃與經典中控台喔！</p>
+    <button class="rotate-dismiss" id="rotate-dismiss" type="button">先以目前方向預覽</button>
+  </div>
+
+  <main class="app-shell">
+    <!-- Floating top HUD bar -->
+    <header class="hud-bar">
+      <div class="hud-brand">
+        <span class="dot" id="hud-engine-dot"></span>
+        <span>MINI CLUBMAN 2013 · R55</span>
+      </div>
+    </header>
+
+    <!-- Floating Clubman Split Rear Barn Doors Status Pill -->
+    <div class="splitdoor-hud" id="splitdoor-hud" aria-live="polite">◀ 對開尾門已開啟 ▶</div>
+
+    <div class="hud-toast" id="hud-toast" role="status" aria-live="polite"></div>
+    <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
+
+    <!-- =====================================================
+         SINGLE UNIFIED FULL-WIDTH COCKPIT (一整塊連續畫面)
+         Top (1/3): Full-width panoramic Pepper White + 2 Cool Champagne Stripes Hood Windshield
+         Bottom (2/3): Seamless continuous 2013 MINI Cooper Clubman (R55) LHD dashboard
+         ===================================================== -->
+    <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman 一體式駕艙模擬器">
+
+      <!-- TOP: Full-width Panoramic Pepper White & Twin Champagne-Stripe Hood Windshield -->
+      <div class="windshield-zone" id="windshield-zone">
+        <img class="windshield-img" id="windshield-img" src="./assets/windshield.jpg" alt="2013 MINI Cooper Clubman 奶油白雙條香檳飾條引擎蓋與海岸公路視野" />
+        <canvas id="road-canvas"></canvas>
+        <div class="sport-tint" id="sport-tint"></div>
+        <div class="sunglasses-tint" id="sunglasses-tint"></div>
+        <div class="flashlight-beam" id="flashlight-beam"></div>
+        <div class="ac-breeze-bar" id="ac-breeze-bar"></div>
+        <div class="pillar-left"></div>
+        <div class="pillar-right"></div>
+        <div class="windshield-mirror">CLUBMAN</div>
+        <canvas id="windshield-canvas"></canvas>
+      </div>
+
+      <!-- Thin continuous cowl seam with Cool Champagne & MINI Mood Lighting accent -->
+      <div class="dash-cowl" id="dash-cowl"></div>
+
+      <!-- BOTTOM: Continuous Seamless Dashboard Deck -->
+      <div class="dashboard-deck">
+
+        <!-- DRIVER ZONE (Left 28%) -->
+        <div class="dash-zone zone-driver" id="panel-left">
+          <img class="zone-bg" src="./assets/left_driver.jpg" alt="2013 MINI Cooper Clubman 駕駛座左駕儀表板" />
+
+          <!-- Iconic MINI Dual Circular Cluster with Warm Amber-Orange Illumination & Enlarged Turn Signal Switches -->
+          <div class="driver-cluster" aria-label="MINI 雙圓儀表板">
+            <div class="gauge-slot">
+              <div class="gauge">
+                <div class="gauge-needle" id="needle-rpm"></div>
+                <div class="gauge-hub"></div>
+                <span class="gauge-label">RPM</span>
+              </div>
+            </div>
+            <div class="cluster-mid">
+              <div class="blinkers">
+                <span class="blinker" id="blink-l">◀</span>
+                <span class="blinker" id="blink-r">▶</span>
+              </div>
+              <div class="cluster-gear" id="cluster-gear">P</div>
+              <div class="cluster-sub" id="cluster-sub">MINI</div>
+            </div>
+            <div class="gauge-slot">
+              <div class="gauge">
+                <div class="gauge-needle" id="needle-spd"></div>
+                <div class="gauge-hub"></div>
+                <span class="gauge-label">KM/H</span>
+              </div>
+            </div>
+            <button class="signal-btn signal-corner-l" id="sig-l" type="button" aria-label="左轉方向燈" title="左轉燈">◀</button>
+            <button class="signal-btn signal-corner-r" id="sig-r" type="button" aria-label="右轉方向燈" title="右轉燈">▶</button>
+          </div>
+
+          <!-- Interactive 2013 MINI 3-Spoke Leather Steering Wheel with Authentic MINI Winged Emblem -->
+          <div class="steering-wrap">
+            <div class="steering-wheel" id="steering-wheel" aria-label="MINI 方向盤（可左右拖曳轉向，點中央 MINI 飛翼廠徽按喇叭）">
+              <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="miniRimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#42474e" />
+                    <stop offset="50%" stop-color="#1a1d22" />
+                    <stop offset="100%" stop-color="#090a0d" />
+                  </linearGradient>
+                  <linearGradient id="miniSpokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#e5dfd5" />
+                    <stop offset="50%" stop-color="#a89882" />
+                    <stop offset="100%" stop-color="#5d5347" />
+                  </linearGradient>
+                  <linearGradient id="miniChromeRing" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#f2f4f7" />
+                    <stop offset="50%" stop-color="#9ca3ad" />
+                    <stop offset="100%" stop-color="#d5dbe3" />
+                  </linearGradient>
+                </defs>
+                <!-- Sporty thick circular MINI leather rim -->
+                <circle cx="110" cy="110" r="88" fill="none" stroke="url(#miniRimGrad)" stroke-width="23" />
+                <circle cx="110" cy="110" r="99" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.4" />
+                <!-- Cool Champagne 12 o'clock center marker -->
+                <rect x="106" y="13" width="8" height="13" rx="2" fill="#d4b996" opacity="0.92" />
+                <!-- 3-spoke MINI satin champagne-silver spokes -->
+                <path d="M 30 100 L 80 96 L 80 124 L 32 120 Z" fill="url(#miniSpokeGrad)" />
+                <path d="M 190 100 L 140 96 L 140 124 L 188 120 Z" fill="url(#miniSpokeGrad)" />
+                <path d="M 92 138 L 128 138 L 122 192 L 98 192 Z" fill="url(#miniSpokeGrad)" />
+                <!-- Split-spoke cutout at 6 o'clock -->
+                <path d="M 104 148 L 116 148 L 114 179 L 106 179 Z" fill="#121419" />
+                <!-- Round MINI Multifunction Thumb Pads -->
+                <circle cx="56" cy="110" r="11" fill="#171a20" stroke="rgba(220,214,205,0.4)" stroke-width="1.2" />
+                <circle cx="164" cy="110" r="11" fill="#171a20" stroke="rgba(220,214,205,0.4)" stroke-width="1.2" />
+                <!-- Iconic Round MINI Center Airbag Boss with Chrome Bezel -->
+                <circle cx="110" cy="110" r="41" fill="#16191e" stroke="url(#miniChromeRing)" stroke-width="2.6" />
+                <circle cx="110" cy="110" r="35" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+              </svg>
+              <button class="horn-hotspot" id="horn-btn" type="button" aria-label="MINI 飛翼廠徽喇叭" title="點我按 MINI 喇叭">
+                <svg class="mini-emblem" viewBox="0 0 110 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <!-- Left Chrome Wing -->
+                  <path d="M 6 14 L 40 14 L 38 18 L 12 18 Z" fill="#e8edf2" />
+                  <path d="M 12 20.5 L 38 20.5 L 37 24 L 17 24 Z" fill="#d3dae2" />
+                  <path d="M 19 26.5 L 38 26.5 L 39 29.5 L 25 29.5 Z" fill="#bcc5cf" />
+                  <!-- Right Chrome Wing -->
+                  <path d="M 104 14 L 70 14 L 72 18 L 98 18 Z" fill="#e8edf2" />
+                  <path d="M 98 20.5 L 72 20.5 L 73 24 L 93 24 Z" fill="#d3dae2" />
+                  <path d="M 91 26.5 L 72 26.5 L 71 29.5 L 85 29.5 Z" fill="#bcc5cf" />
+                  <!-- Center Black & Chrome Circle -->
+                  <circle cx="55" cy="22" r="16" fill="#0d1015" stroke="#eef2f6" stroke-width="2.4" />
+                  <circle cx="55" cy="22" r="13.2" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.8" />
+                  <text x="55" y="25.5" text-anchor="middle" fill="#f7f9fc" font-size="9.5" font-weight="900" font-family="Arial, sans-serif" letter-spacing="0.8">MINI</text>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Wiper / Washer Stalk (往上撥噴水 / 往下撥雨刷) -->
+          <div class="stalk-assembly" id="stalk-assembly" aria-label="方向盤下方撥桿：往上噴水，往下雨刷">
+            <button class="stalk-btn up" id="stalk-up" type="button">▲ 噴水</button>
+            <div class="stalk-lever-visual">
+              <div class="stalk-arm" id="stalk-arm"></div>
+            </div>
+            <button class="stalk-btn down" id="stalk-down" type="button">▼ 雨刷</button>
+            <div class="stalk-status" id="stalk-status">雨刷: 關</div>
+          </div>
+        </div>
+
+        <!-- CENTER CONSOLE ZONE (Center 46%) -->
+        <div class="dash-zone zone-center" id="panel-center">
+          <div class="console-inner">
+
+            <!-- MINI Visual Boost Center Infotainment Screen -->
+            <div class="mini-screen" id="mini-screen">
+              <div class="screen-content">
+                <div class="screen-pane active" id="pane-home">
+                  <div class="home-grid">
+                    <div class="home-tile">
+                      <span class="big" id="home-clock">12:00</span>
+                      <span class="sm" id="home-engine">未點火</span>
+                    </div>
+                    <div class="home-tile">
+                      <span class="big" id="home-ac">已關閉</span>
+                      <span class="sm">恆溫空調</span>
+                    </div>
+                    <div class="home-tile">
+                      <span class="big" id="home-gear">P 檔</span>
+                      <span class="sm" id="home-doors">尾門已關</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="screen-pane" id="pane-nav">
+                  <div class="nav-map">
+                    <svg viewBox="0 0 300 100" preserveAspectRatio="xMidYMid slice">
+                      <rect width="300" height="100" fill="#121c26" />
+                      <path d="M 0 22 Q 80 12 160 40 T 300 28 L 300 100 L 0 100 Z" fill="#173445" />
+                      <path d="M 22 98 C 80 72, 120 70, 150 56 S 220 26, 286 12" fill="none" stroke="#222d38" stroke-width="14" stroke-linecap="round" />
+                      <path d="M 22 98 C 80 72, 120 70, 150 56 S 220 26, 286 12" fill="none" stroke="#ff9a2e" stroke-width="4" stroke-dasharray="8 5" stroke-linecap="round" />
+                      <g id="nav-arrow" transform="translate(150, 56)">
+                        <polygon points="0,-10 7,8 0,4 -7,8" fill="#ff9a2e" stroke="#ffffff" stroke-width="1.4" />
+                      </g>
+                    </svg>
+                    <span class="nav-badge">海岸公路 · MINI Visual Boost 導航</span>
+                  </div>
+                </div>
+
+                <div class="screen-pane radio-pane" id="pane-radio">
+                  <div class="radio-info">
+                    <span class="radio-station" id="radio-station">海德公園兜風曲</span>
+                    <span class="radio-sub" id="radio-sub">FM 98.7 · MINI Harman Kardon</span>
+                  </div>
+                  <div class="eq-bars" id="eq-bars">
+                    <span></span><span></span><span></span><span></span>
+                  </div>
+                  <div class="radio-btns">
+                    <button class="mini-ctrl" id="radio-play" type="button">▶</button>
+                    <button class="mini-ctrl" id="radio-next" type="button">⏭</button>
+                  </div>
+                </div>
+
+                <div class="screen-pane" id="pane-camera">
+                  <div class="cam-view">
+                    <canvas id="camera-canvas"></canvas>
+                    <span class="cam-rec">● MINI CAM</span>
+                    <span class="cam-label" id="cam-label">倒車顯影 · 請注意後方</span>
+                  </div>
+                </div>
+
+                <!-- Clubman Vehicle Status: Animated Top-Down Pepper White & Twin Champagne-Stripe MINI Clubman + Split Rear Doors -->
+                <div class="screen-pane vehicle-pane" id="pane-clubman">
+                  <div class="mini-diagram-box" id="mini-diagram-box" title="點車身尾門也可開關對開尾門">
+                    <svg class="mini-top-svg" viewBox="0 0 116 58" xmlns="http://www.w3.org/2000/svg">
+                      <!-- Soft ambient ground glow synced with MINI mood light -->
+                      <rect x="14" y="9" width="88" height="40" rx="12" fill="var(--mood-soft, rgba(255,140,26,0.18))" />
+                      <!-- Pepper White MINI Clubman Body (Front faces Right) -->
+                      <rect x="20" y="13" width="76" height="32" rx="10" fill="#f3efe3" stroke="#9e8f79" stroke-width="1.4" />
+                      <!-- Two Cool Champagne Bonnet Stripes on front hood (right side) -->
+                      <path d="M 75 18 L 93 19.5 L 93 23.5 L 75 23 Z" fill="#b79b78" />
+                      <path d="M 75 35 L 93 34.5 L 93 38.5 L 75 40 Z" fill="#b79b78" />
+                      <!-- Front Hood Air Scoop -->
+                      <rect x="81" y="27" width="6" height="4" rx="1.5" fill="#2a2d33" />
+                      <!-- Iconic Round MINI Headlights -->
+                      <ellipse cx="93.5" cy="17.5" rx="2.2" ry="3.2" fill="#fff4d6" stroke="#c8ced6" stroke-width="0.9" />
+                      <ellipse cx="93.5" cy="40.5" rx="2.2" ry="3.2" fill="#fff4d6" stroke="#c8ced6" stroke-width="0.9" />
+                      <!-- Windshield Glass -->
+                      <path d="M 67 16 L 75 18 L 75 40 L 67 42 Z" fill="#1c242e" />
+                      <!-- Cool Champagne Clubman Roof -->
+                      <rect x="26" y="16.5" width="41" height="25" rx="5" fill="#bfa584" stroke="#8a7459" stroke-width="1" />
+                      <!-- Rear Split Barn Doors (Left / Top half and Right / Bottom half, swinging outward!) -->
+                      <g class="svg-barn-top" id="svg-barn-top">
+                        <rect x="18" y="15" width="4" height="13.5" rx="1.5" fill="#f3efe3" stroke="#ff9a2e" stroke-width="1" />
+                      </g>
+                      <g class="svg-barn-bot" id="svg-barn-bot">
+                        <rect x="18" y="29.5" width="4" height="13.5" rx="1.5" fill="#f3efe3" stroke="#ff9a2e" stroke-width="1" />
+                      </g>
+                    </svg>
+                  </div>
+                  <div class="vehicle-stat">
+                    <span class="val" id="veh-mode">一般 NORMAL</span>
+                    <span class="lbl">駕馭模式</span>
+                  </div>
+                  <div class="vehicle-stat">
+                    <span class="val" id="veh-doors">對開尾門 · 關</span>
+                    <span class="lbl">Clubman 尾門</span>
+                  </div>
+                  <div class="vehicle-stat">
+                    <span class="val" id="veh-angle">0°</span>
+                    <span class="lbl">前輪轉角</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="screen-tabs" role="tablist">
+                <button class="screen-tab active" data-tab="home" type="button">首頁</button>
+                <button class="screen-tab" data-tab="nav" type="button">地圖</button>
+                <button class="screen-tab" data-tab="radio" type="button">音樂</button>
+                <button class="screen-tab" data-tab="camera" type="button">倒車</button>
+                <button class="screen-tab" data-tab="clubman" type="button">MINI</button>
+              </div>
+            </div>
+
+            <!-- Hardware Quick Buttons Strip -->
+            <div class="button-strip">
+              <button class="hw-btn btn-engine" id="btn-engine" type="button" aria-label="START ENGINE STOP 引擎啟停鍵">
+                <span class="eng-cap">
+                  <span class="eng-word eng-start">START</span>
+                  <span class="eng-word eng-mid">ENGINE</span>
+                  <span class="eng-word eng-stop">STOP</span>
+                </span>
+              </button>
+              <button class="hw-btn btn-hazard" id="btn-hazard" type="button" aria-label="雙黃警示燈">⚠</button>
+              <button class="hw-btn" id="btn-ac" type="button"><span class="led"></span><span>❄ A/C</span></button>
+              <button class="hw-btn" id="btn-recirc" type="button"><span class="led"></span><span>循環</span></button>
+              <button class="hw-btn" id="btn-fdefrost" type="button"><span class="led"></span><span>前除霧</span></button>
+              <button class="hw-btn" id="btn-rdefrost" type="button"><span class="led"></span><span>後除霧</span></button>
+              <button class="hw-btn" id="btn-rain" type="button"><span class="led"></span><span>🌧 下雨</span></button>
+            </div>
+
+            <!-- 2013 MINI Automatic Climate Control Unit (AUTO -> 23°C, 2格) -->
+            <div class="climate-unit" aria-label="MINI 自動恆溫空調控制面板">
+              <div class="temp-dial-box">
+                <div class="temp-dial">
+                  <button class="dial-step" id="temp-l-minus" type="button" aria-label="駕駛座降低溫度">−</button>
+                  <button class="dial-step" id="temp-l-plus" type="button" aria-label="駕駛座升高溫度">+</button>
+                </div>
+                <span class="dial-readout">左 <span id="dial-val-l">23°</span></span>
+              </div>
+
+              <div class="climate-center">
+                <div class="climate-lcd">
+                  <span class="lcd-temp off" id="lcd-temp-l">--°</span>
+                  <div class="lcd-mid">
+                    <span class="lcd-badge" id="lcd-auto">AUTO</span>
+                    <div class="fan-bars" id="fan-bars" aria-label="風量格數">
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                      <span class="fan-bar"></span>
+                    </div>
+                    <span class="lcd-badge" id="lcd-ac">A/C</span>
+                  </div>
+                  <span class="lcd-temp off" id="lcd-temp-r">--°</span>
+                </div>
+
+                <div class="climate-btns">
+                  <button class="hw-btn climate-act-btn" id="fan-minus" type="button">風量 −</button>
+                  <button class="btn-auto" id="btn-auto" type="button">AUTO</button>
+                  <button class="hw-btn climate-act-btn" id="fan-plus" type="button">風量 +</button>
+                  <button class="hw-btn climate-act-btn" id="btn-audio-short" type="button">🎵 音響</button>
+                </div>
+              </div>
+
+              <div class="temp-dial-box">
+                <div class="temp-dial">
+                  <button class="dial-step" id="temp-r-minus" type="button" aria-label="副駕降低溫度">−</button>
+                  <button class="dial-step" id="temp-r-plus" type="button" aria-label="副駕升高溫度">+</button>
+                </div>
+                <span class="dial-readout">右 <span id="dial-val-r">23°</span></span>
+              </div>
+            </div>
+
+            <!-- Lower Console: MINI Steptronic Gear Selector + Iconic MINI Toggle Strip (SPORT / 對開尾門 / 氛圍燈) -->
+            <div class="lower-console">
+              <div class="gear-cluster">
+                <div class="mini-shifter" id="mini-shifter" title="MINI 6速 Steptronic 排檔">P</div>
+                <div class="gear-pills">
+                  <button class="gear-pill active" data-gear="P" type="button">P</button>
+                  <button class="gear-pill" data-gear="R" type="button">R</button>
+                  <button class="gear-pill" data-gear="N" type="button">N</button>
+                  <button class="gear-pill" data-gear="D" type="button">D</button>
+                </div>
+              </div>
+
+              <div class="mini-toggle-strip">
+                <button class="mini-toggle-btn" id="btn-sport" type="button" aria-label="MINI SPORT 運動模式">SPORT</button>
+                <button class="mini-toggle-btn" id="btn-splitdoor" type="button" aria-label="Clubman 對開式尾門">對開尾門</button>
+                <button class="mini-toggle-btn active" id="btn-mood" type="button" aria-label="MINI 車室氛圍燈">氛圍燈</button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- PASSENGER ZONE (Right 26%) -->
+        <div class="dash-zone zone-passenger" id="panel-right">
+          <img class="glovebox-img closed-img" src="./assets/right_closed.jpg" alt="2013 MINI Cooper Clubman 副駕駛座手套箱（關閉）" />
+          <img class="glovebox-img open-img" src="./assets/right_open.jpg" alt="2013 MINI Cooper Clubman 副駕駛座手套箱（開啟）" />
+
+          <div class="passenger-vent-tag" id="passenger-vent-tag">❄ 23°C · 2格</div>
+
+          <button class="glovebox-toggle-closed" id="glovebox-open-btn" type="button" aria-label="打開手套箱">
+            <span class="gb-pill-hint">把手 · 點開手套箱</span>
+          </button>
+
+          <div class="glovebox-items" aria-label="手套箱裡的小物品">
+            <button class="gb-item" id="gb-sun" type="button" title="太陽眼鏡">🕶️</button>
+            <button class="gb-item" id="gb-flash" type="button" title="手電筒">🔦</button>
+            <button class="gb-item" id="gb-bear" type="button" title="小熊玩偶">🧸</button>
+            <button class="gb-item" id="gb-tissue" type="button" title="面紙盒">🧻</button>
+            <button class="gb-item" id="gb-map" type="button" title="探險地圖">🗺️</button>
+          </div>
+
+          <button class="glovebox-close-btn" id="glovebox-close-btn" type="button">關上手套箱</button>
+          <div class="floating-tissue" id="floating-tissue">🧻</div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js?v=1"></script>
+</body>
+</html>
