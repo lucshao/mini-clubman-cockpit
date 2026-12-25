@@ -2,7 +2,7 @@
   'use strict';
 
   /* =========================================================
-     STATE — 2013 MINI Cooper Clubman (R55) LHD Cockpit
+     STATE — Authentic 2013 MINI Cooper Clubman (R55 LCI) LHD
      ========================================================= */
   const MOOD_PRESETS = [
     { id: 'amber', label: '香檳暖橘' },
@@ -14,16 +14,20 @@
 
   const state = {
     muted: false,
+    keyInserted: false,
     engineOn: false,
     gear: 'P',
     sportMode: false,
     splitDoorsOpen: false,
+    doorsLocked: false,
+    fogLightOn: false,
+    windowLeftOpen: false,
+    windowRightOpen: false,
     moodIndex: 0,
     acOn: false,
     climatePower: false,
     autoMode: false,
-    driverTemp: 23,
-    passengerTemp: 23,
+    cabinTemp: 23,
     fanLevel: 0,
     recirc: false,
     frontDefrost: false,
@@ -203,7 +207,6 @@
 
   setAudioSessionType('playback');
 
-  /* Pure-JS 16-bit PCM WAV generator for reliable iOS playback */
   const wavCache = {};
   const wavBlobCache = {};
   function encodeWavBuffer(samples, sampleRate = 22050) {
@@ -260,7 +263,6 @@
         }
       });
     } else if (name === 'horn') {
-      // Lively British MINI dual-tone horn (400 Hz + 500 Hz)
       samples = new Float32Array(Math.floor(sr * 0.38));
       for (let i = 0; i < samples.length; i++) {
         const t = i / sr;
@@ -281,7 +283,6 @@
         samples[i] = (hp * 0.65 + w * 0.2) * env * 0.55;
       }
     } else if (name === 'engine') {
-      // Peppy 1.6L MINI Cooper startup bark
       samples = new Float32Array(Math.floor(sr * 0.92));
       let phase = 0;
       for (let i = 0; i < samples.length; i++) {
@@ -420,6 +421,36 @@
     o.start(now); o.stop(now + dur + 0.01);
   }
 
+  function playToggleSnap(on) {
+    playClick(on ? 1280 : 780, 0.045, 0.24);
+  }
+
+  function playDoorLock(locked) {
+    playClick(locked ? 310 : 420, 0.07, 0.28);
+    setTimeout(() => playClick(locked ? 210 : 620, 0.075, 0.26), 95);
+  }
+
+  function playWindowMotor(opening) {
+    if (state.muted) return;
+    const ctx = ensureAudio();
+    if (!ctx || !masterOut) return;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sawtooth';
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 540;
+    filter.Q.value = 1.6;
+    o.frequency.setValueAtTime(opening ? 340 : 250, now);
+    o.frequency.linearRampToValueAtTime(opening ? 240 : 370, now + 0.34);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+    o.connect(filter); filter.connect(g); g.connect(masterOut);
+    o.start(now); o.stop(now + 0.38);
+  }
+
   function playChime(freqs = [659.25, 880, 1174.66], vol = 0.18) {
     if (state.muted) return;
     playHtmlWav('chime', 0.9);
@@ -480,7 +511,6 @@
     const ctx = ensureAudio();
     if (!ctx || !masterOut) return;
     const now = ctx.currentTime;
-    // Lively European MINI dual-tone horn (400Hz + 500Hz + harmonic)
     [400.0, 500.0, 800.0].forEach((f, idx) => {
       const o = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
@@ -607,10 +637,7 @@
 
   function updateFanAudio() {
     const active = state.engineOn && state.climatePower && state.fanLevel > 0 && !state.muted && !isPageHidden && !document.hidden;
-    if (!active) {
-      stopFanNodeNow();
-      return;
-    }
+    if (!active) { stopFanNodeNow(); return; }
     const ctx = ensureAudio();
     if (!ctx || !masterOut) return;
     if (!fanNode) {
@@ -635,10 +662,7 @@
   function updateEngineHumAudio() {
     const spd = Math.abs(roadSpeed);
     const active = state.engineOn && (state.gear === 'D' || state.gear === 'R') && spd > 0.6 && !state.muted && !isPageHidden && !document.hidden;
-    if (!active) {
-      stopEngineHumNow();
-      return;
-    }
+    if (!active) { stopEngineHumNow(); return; }
     const ctx = ensureAudio();
     if (!ctx || !masterOut) return;
     if (!engineHumNode) {
@@ -782,7 +806,7 @@
   let sprayParticles = [];
   let sprayFrames = 0;
 
-  let roadSpeed = 0; // km/h (-14..82)
+  let roadSpeed = 0;
   let roadDist = 0;
   let zoomPhase = 0;
   let smoothedSteer = 0;
@@ -793,7 +817,7 @@
   let wiperPauseFrames = 0;
   let lastSwishSide = -1;
 
-  const OBJ_POS_Y = 0.71; // Matches CSS object-position: center 71%
+  const OBJ_POS_Y = 0.71;
 
   function imgToCanvas(u, v) {
     const wsImg = document.getElementById('windshield-img');
@@ -882,8 +906,6 @@
     ctx.restore();
   }
 
-  /* Photorealistic infinite coastal highway driving/reversing loop:
-     Dual-layer optical-flow zoom strictly clipped above the Pepper White & Twin Cool Champagne Stripe MINI hood! */
   function drawInfiniteRoad() {
     const cruiseTarget = state.sportMode ? 82 : 65;
     const targetSpeed = (state.engineOn && state.gear === 'D')
@@ -897,31 +919,34 @@
 
     updateEngineHumAudio();
 
-    const spdEl = document.getElementById('needle-spd');
-    if (spdEl) {
-      const spdFrac = Math.min(1, Math.abs(roadSpeed) / 115);
-      const deg = -125 + spdFrac * 210;
-      spdEl.style.transform = `rotate(${deg}deg)`;
+    const kmh = Math.round(Math.abs(roadSpeed));
+    // Update R55 Column Tachometer digital speed LCD + Giant Center Speedometer perimeter arc & badge
+    const tachSpdEl = document.getElementById('tach-speed-lcd');
+    if (tachSpdEl) tachSpdEl.innerHTML = `${kmh} <small>km/h</small>`;
+    const badgeEl = document.getElementById('speedo-pointer-badge');
+    if (badgeEl) badgeEl.innerHTML = `${kmh} <small>km/h</small>`;
+    const arcEl = document.getElementById('speedo-arc-progress');
+    if (arcEl) {
+      const arcFill = (Math.min(240, Math.abs(roadSpeed)) / 240) * 425;
+      arcEl.setAttribute('stroke-dasharray', `${arcFill.toFixed(1)} 520`);
     }
+
     const homeGearEl = document.getElementById('home-gear');
     if (homeGearEl) {
-      const kmh = Math.round(Math.abs(roadSpeed));
       homeGearEl.textContent = kmh > 0 ? `${state.gear} · ${kmh} km/h` : `${state.gear} 檔`;
     }
     if (!state.washerActive && state.wiperMode === 0) {
       const subEl = document.getElementById('cluster-sub');
       if (subEl) {
-        const kmh = Math.round(Math.abs(roadSpeed));
-        subEl.textContent = kmh > 0
-          ? `${kmh} KM/H`
-          : (state.sportMode && state.engineOn ? 'SPORT' : (state.climatePower && state.engineOn ? `${state.driverTemp}°C` : 'MINI'));
+        subEl.textContent = state.sportMode && state.engineOn
+          ? 'SPORT'
+          : (state.climatePower && state.engineOn ? `${state.cabinTemp}°C` : 'MINI');
       }
     }
 
     const wsImg = document.getElementById('windshield-img');
     const moveAmt = Math.min(1, Math.abs(roadSpeed) / 50);
 
-    // Subtle go-kart MINI suspension feel on the striped Pepper White hood
     if (wsImg) {
       const bump = state.sportMode ? 1.25 : 0.85;
       const bobY = moveAmt * Math.sin(roadDist * 1.2) * bump;
@@ -956,7 +981,6 @@
     const pivotY = 0;
 
     rctx.save();
-    // Strictly clip above the sculpted Pepper White + Twin Cool Champagne Striped MINI Cooper Clubman hood!
     const [, hoodCenterY] = imgToCanvas(0.50, 0.634);
     const [hlDomeX, hlDomeY] = imgToCanvas(0.35, 0.674);
     const [hlFendX, hlFendY] = imgToCanvas(0.24, 0.676);
@@ -998,7 +1022,6 @@
     const vpX = pivotX + steerShift * 0.4;
     const laneBotY = ch * 0.96;
 
-    // Sweeping dappled shadow bands across tarmac
     for (let s = 0; s < 3; s++) {
       const t = (roadShift + s / 3) % 1;
       const p = Math.pow(t, 2.25);
@@ -1012,7 +1035,6 @@
       rctx.fillRect(0, sy - sh, cw, sh * 2);
     }
 
-    // Perspective-matched road studs & white shoulder ticks aligned to MINI windshield.jpg
     const numMarks = 10;
     for (let i = 0; i < numMarks; i++) {
       const t = (((roadDist * 0.14 + i / numMarks) % 1) + 1) % 1;
@@ -1044,7 +1066,6 @@
       rctx.stroke();
     }
 
-    // Radial motion blur streaks at cruise / SPORT speeds
     if (roadSpeed > 42) {
       const sAlpha = Math.min(0.26, (roadSpeed - 42) / 100);
       rctx.strokeStyle = `rgba(255, 255, 255, ${sAlpha})`;
@@ -1061,7 +1082,6 @@
       }
     }
 
-    // Reversing light glow in R gear
     if (roadSpeed < -1) {
       const revGrad = rctx.createLinearGradient(0, ch * 0.5, 0, ch);
       revGrad.addColorStop(0, 'rgba(200, 235, 255, 0)');
@@ -1073,7 +1093,6 @@
     rctx.restore();
   }
 
-  /* Live Dynamic Rear-View Camera with Pepper White MINI Bumper Arc */
   function drawRearCamera() {
     if (!cctx || !camCanvas || state.screenTab !== 'camera') return;
     if (camW < 10 || camH < 10) {
@@ -1121,7 +1140,6 @@
     cctx.fillStyle = 'rgba(12, 16, 22, 0.28)';
     cctx.fillRect(0, 0, camW, camH);
 
-    // Rear bumper arc silhouette in Pepper White & Cool Champagne lip
     cctx.fillStyle = '#ded8ca';
     cctx.beginPath();
     cctx.ellipse(camW * 0.5, camH + camH * 0.16, camW * 0.58, camH * 0.24, 0, Math.PI, Math.PI * 2);
@@ -1422,6 +1440,11 @@
     document.getElementById('hud-engine-dot').classList.toggle('on', state.engineOn);
     document.getElementById('splitdoor-hud').classList.toggle('open', state.splitDoorsOpen);
 
+    // R55 Key Slot & START/STOP
+    const btnKey = document.getElementById('btn-key');
+    btnKey.classList.toggle('inserted', state.keyInserted);
+    document.getElementById('key-lbl').textContent = state.keyInserted ? '鑰匙中' : '插鑰匙';
+
     const btnEngine = document.getElementById('btn-engine');
     btnEngine.classList.toggle('running', state.engineOn);
     btnEngine.classList.toggle('start-invite', !state.engineOn);
@@ -1436,28 +1459,28 @@
     });
     document.getElementById('cluster-gear').textContent = state.gear;
 
+    // R55 Single Tachometer Needle (0..8 x1000 RPM)
     const rpmDeg = state.engineOn
-      ? (state.gear === 'D' ? (state.sportMode ? 12 : -22) : state.gear === 'R' ? -54 : (state.sportMode ? -68 : -82))
-      : -125;
+      ? (state.gear === 'D' ? (state.sportMode ? 18 : -18) : state.gear === 'R' ? -52 : (state.sportMode ? -68 : -84))
+      : -122;
     document.getElementById('needle-rpm').style.transform = `rotate(${rpmDeg}deg)`;
 
     const wsImg = document.getElementById('windshield-img');
     if (Math.abs(roadSpeed) < 0.2) {
       wsImg.style.transform = `scale(1) rotate(${(state.steerAngle * 0.03).toFixed(2)}deg)`;
     }
+    document.getElementById('fog-beam').classList.toggle('on', state.engineOn && state.fogLightOn);
     document.getElementById('sport-tint').classList.toggle('on', state.engineOn && state.sportMode);
     document.getElementById('sunglasses-tint').classList.toggle('on', state.sunglassesOn);
     document.getElementById('flashlight-beam').classList.toggle('on', state.flashlightOn);
+    document.getElementById('win-edge-l').classList.toggle('open', state.windowLeftOpen);
+    document.getElementById('win-edge-r').classList.toggle('open', state.windowRightOpen);
 
+    // R55 Single-Zone MINI-Wing Climate Control
     const on = state.engineOn && state.climatePower;
-    const drvLcd = document.getElementById('lcd-temp-l');
-    const pasLcd = document.getElementById('lcd-temp-r');
-    drvLcd.textContent = on ? `${state.driverTemp}°C` : '--°';
-    pasLcd.textContent = on ? `${state.passengerTemp}°C` : '--°';
-    drvLcd.classList.toggle('off', !on);
-    pasLcd.classList.toggle('off', !on);
-    document.getElementById('dial-val-l').textContent = `${state.driverTemp}°`;
-    document.getElementById('dial-val-r').textContent = `${state.passengerTemp}°`;
+    const tempLcd = document.getElementById('lcd-temp');
+    tempLcd.textContent = on ? `${state.cabinTemp}°C` : '--°';
+    tempLcd.classList.toggle('off', !on);
 
     document.getElementById('lcd-auto').classList.toggle('auto-on', on && state.autoMode);
     document.getElementById('lcd-ac').classList.toggle('ac-on', on && state.acOn);
@@ -1475,21 +1498,36 @@
     const coolFlow = on && state.fanLevel > 0;
     document.getElementById('ac-breeze-bar').classList.toggle('on', coolFlow);
     document.getElementById('passenger-vent-tag').classList.toggle('on', coolFlow);
-    document.getElementById('passenger-vent-tag').textContent = `❄ ${state.passengerTemp}°C · ${state.fanLevel}格`;
+    document.getElementById('passenger-vent-tag').textContent = `❄ ${state.cabinTemp}°C · ${state.fanLevel}格`;
     updateFanAudio();
 
-    // Lower MINI toggle buttons
+    // 5 Chrome Aircraft Toggle Switches
+    document.getElementById('tog-win-l').classList.toggle('active-blue', state.windowLeftOpen);
+    document.getElementById('tog-win-r').classList.toggle('active-blue', state.windowRightOpen);
+    document.getElementById('tog-fog').classList.toggle('active', state.engineOn && state.fogLightOn);
+    document.getElementById('tog-lock').classList.toggle('active', state.doorsLocked);
+    document.getElementById('tog-barn').classList.toggle('active', state.splitDoorsOpen);
+
+    // Center Speedo Tell-Tales
+    document.getElementById('tell-fog').classList.toggle('on-green', state.engineOn && state.fogLightOn);
+    document.getElementById('tell-lock').classList.toggle('on-amber', state.doorsLocked);
+
+    // Lower Console SPORT + Mood Light
     document.getElementById('btn-sport').classList.toggle('active', state.engineOn && state.sportMode);
-    document.getElementById('btn-splitdoor').classList.toggle('active', state.splitDoorsOpen);
     const mood = MOOD_PRESETS[state.moodIndex];
     const moodBtn = document.getElementById('btn-mood');
     moodBtn.classList.toggle('active', mood.id !== 'off');
     moodBtn.textContent = mood.id === 'off' ? '氛圍燈:關' : `燈·${mood.label.slice(0, 2)}`;
 
-    // Clubman Vehicle Status diagram
-    document.getElementById('mini-diagram-box').classList.toggle('doors-open', state.splitDoorsOpen);
+    // Clubman Vehicle Status Diagram
+    const diag = document.getElementById('mini-diagram-box');
+    diag.classList.toggle('doors-open', state.splitDoorsOpen);
+    diag.classList.toggle('fog-on', state.engineOn && state.fogLightOn);
+    diag.classList.toggle('win-l-open', state.windowLeftOpen);
+    diag.classList.toggle('win-r-open', state.windowRightOpen);
     document.getElementById('veh-mode').textContent = state.sportMode ? '運動 SPORT' : '一般 NORMAL';
-    document.getElementById('veh-doors').textContent = state.splitDoorsOpen ? '對開尾門 · 開' : '對開尾門 · 關';
+    document.getElementById('veh-doors').textContent =
+      `${state.splitDoorsOpen ? '尾門開' : '尾門關'}·${state.doorsLocked ? '已上鎖' : '已解鎖'}`;
     document.getElementById('veh-angle').textContent = `${Math.round(state.steerAngle)}°`;
 
     document.getElementById('sig-l').classList.toggle('active', state.engineOn && state.signal === 'L');
@@ -1502,17 +1540,17 @@
     document.getElementById('stalk-status').textContent = state.washerActive ? '噴水清潔中!' : wiperNames[state.wiperMode];
     document.getElementById('stalk-down').classList.toggle('active', state.engineOn && state.wiperMode > 0);
     document.getElementById('cluster-sub').textContent =
-      state.washerActive ? 'WASH' : state.wiperMode > 0 ? `WIPER ${state.wiperMode}` : (state.sportMode && state.engineOn ? 'SPORT' : (on ? `${state.driverTemp}°C` : 'MINI'));
+      state.washerActive ? 'WASH' : state.wiperMode > 0 ? `WIPER ${state.wiperMode}` : (state.sportMode && state.engineOn ? 'SPORT' : (on ? `${state.cabinTemp}°C` : 'MINI'));
 
     document.getElementById('steering-wheel').style.transform = `rotate(${state.steerAngle}deg)`;
     document.getElementById('panel-right').classList.toggle('gb-open', state.gloveboxOpen);
     document.getElementById('gb-sun').classList.toggle('active', state.sunglassesOn);
     document.getElementById('gb-flash').classList.toggle('active', state.flashlightOn);
 
-    document.getElementById('home-ac').textContent = on ? `${state.driverTemp}°C · ${state.fanLevel}格` : '已關閉';
+    document.getElementById('home-ac').textContent = on ? `${state.cabinTemp}°C · ${state.fanLevel}格` : '已關閉';
     document.getElementById('home-gear').textContent = `${state.gear} 檔`;
-    document.getElementById('home-doors').textContent = state.splitDoorsOpen ? '對開尾門已開' : '尾門已關';
-    document.getElementById('home-engine').textContent = state.engineOn ? (state.sportMode ? 'SPORT 啟動' : '已啟動') : '未點火';
+    document.getElementById('home-doors').textContent = state.splitDoorsOpen ? '對開尾門已開' : (state.doorsLocked ? '中控已上鎖' : '尾門已關');
+    document.getElementById('home-engine').textContent = state.engineOn ? (state.sportMode ? 'SPORT 啟動' : '已啟動') : (state.keyInserted ? '鑰匙待機' : '未點火');
     document.getElementById('nav-arrow').setAttribute('transform', `translate(150, 56) rotate(${state.steerAngle * 0.7})`);
 
     document.querySelectorAll('.screen-tab').forEach((t) => {
@@ -1545,7 +1583,7 @@
       btnEngine.classList.add('hint-flash');
       setTimeout(() => btnEngine.classList.remove('hint-flash'), 950);
     }
-    showToast(`🔑 請先按「START ENGINE」發動引擎，才能${actionLabel}！`);
+    showToast(`🔑 請先按方向盤旁「START ENGINE」發動引擎，才能${actionLabel}！`);
     return false;
   }
 
@@ -1559,6 +1597,15 @@
     state.screenTab = 'clubman';
     playSplitDoorSound(state.splitDoorsOpen);
     showToast(state.splitDoorsOpen ? '🚪 Clubman 經典對開式尾門已打開！' : '🚪 對開式尾門已關妥');
+    render();
+  }
+
+  function cycleMoodLight() {
+    if (!requireEngine('切換車室氛圍燈')) return;
+    state.moodIndex = (state.moodIndex + 1) % MOOD_PRESETS.length;
+    const mood = MOOD_PRESETS[state.moodIndex];
+    playClick(mood.id === 'off' ? 440 : 980, 0.05, 0.18);
+    showToast(mood.id === 'off' ? '💡 車室氛圍燈已關閉' : `✨ MINI 車室氛圍燈：${mood.label}`);
     render();
   }
 
@@ -1618,14 +1665,35 @@
       resizeCanvas();
     });
 
+    // R55 Round Key Slot
+    document.getElementById('btn-key').addEventListener('click', () => {
+      if (state.keyInserted && state.engineOn) {
+        playLockedChime();
+        showToast('🔑 請先按「STOP」熄火，才能取出 MINI 圓形鑰匙喔！');
+        return;
+      }
+      state.keyInserted = !state.keyInserted;
+      playClick(state.keyInserted ? 980 : 540, 0.065, 0.22);
+      if (state.keyInserted) {
+        setTimeout(() => playChime([659.25, 880], 0.12), 110);
+        showToast('🔑 MINI 圓形鑰匙已插入！按下旁邊 START 發動引擎');
+      } else {
+        showToast('🔑 MINI 圓形鑰匙已取出');
+      }
+      render();
+    });
+
+    // R55 Column-Side START/STOP ENGINE Button
     document.getElementById('btn-engine').addEventListener('click', () => {
       state.engineOn = !state.engineOn;
       if (state.engineOn) {
+        state.keyInserted = true;
         playEngineStart();
         showToast('🚗 MINI 引擎啟動！準備享受 Go-Kart 駕馭樂趣');
       } else {
         state.gear = 'P';
         state.sportMode = false;
+        state.fogLightOn = false;
         state.climatePower = false;
         state.autoMode = false;
         state.acOn = false;
@@ -1656,6 +1724,7 @@
       render();
     });
 
+    // 12 o'clock Hazard Triangle Crown on Center Speedo
     document.getElementById('btn-hazard').addEventListener('click', () => {
       state.hazardOn = !state.hazardOn;
       playClick(760, 0.06, 0.2);
@@ -1663,11 +1732,12 @@
       render();
     });
 
+    // R55 Single-Zone MINI-Wing Auto Climate Control
     document.getElementById('btn-auto').addEventListener('click', () => {
       if (!requireEngine('開啟空調')) return;
       state.prevClimateBeforeDefrost = null;
       state.autoStartedClimateByAC = false;
-      if (state.autoMode && state.climatePower && state.driverTemp === 23 && state.fanLevel === 2) {
+      if (state.autoMode && state.climatePower && state.cabinTemp === 23 && state.fanLevel === 2) {
         state.climatePower = false;
         state.autoMode = false;
         state.acOn = false;
@@ -1680,13 +1750,27 @@
         state.climatePower = true;
         state.autoMode = true;
         state.acOn = true;
-        state.driverTemp = 23;
-        state.passengerTemp = 23;
+        state.cabinTemp = 23;
         state.fanLevel = 2;
         playChime([659.25, 880, 1174.66], 0.18);
-        showToast('❄ AUTO 空調開啟：23°C · 風量 2 格');
+        showToast('❄ AUTO 恆溫空調開啟：23°C · 風量 2 格');
       }
       render();
+    });
+
+    document.getElementById('temp-minus').addEventListener('click', () => {
+      if (!requireEngine('調整溫度')) return;
+      state.climatePower = true; state.autoMode = false;
+      if (state.fanLevel === 0) state.fanLevel = 2;
+      state.cabinTemp = Math.max(16, state.cabinTemp - 1);
+      playClick(700, 0.045, 0.18); render();
+    });
+    document.getElementById('temp-plus').addEventListener('click', () => {
+      if (!requireEngine('調整溫度')) return;
+      state.climatePower = true; state.autoMode = false;
+      if (state.fanLevel === 0) state.fanLevel = 2;
+      state.cabinTemp = Math.min(28, state.cabinTemp + 1);
+      playClick(940, 0.045, 0.18); render();
     });
 
     document.getElementById('btn-ac').addEventListener('click', () => {
@@ -1786,31 +1870,6 @@
       render();
     });
 
-    document.getElementById('temp-l-minus').addEventListener('click', () => {
-      if (!requireEngine('調整溫度')) return;
-      state.climatePower = true; state.autoMode = false;
-      state.driverTemp = Math.max(16, state.driverTemp - 1);
-      playClick(700, 0.045, 0.18); render();
-    });
-    document.getElementById('temp-l-plus').addEventListener('click', () => {
-      if (!requireEngine('調整溫度')) return;
-      state.climatePower = true; state.autoMode = false;
-      state.driverTemp = Math.min(28, state.driverTemp + 1);
-      playClick(940, 0.045, 0.18); render();
-    });
-    document.getElementById('temp-r-minus').addEventListener('click', () => {
-      if (!requireEngine('調整溫度')) return;
-      state.climatePower = true; state.autoMode = false;
-      state.passengerTemp = Math.max(16, state.passengerTemp - 1);
-      playClick(700, 0.045, 0.18); render();
-    });
-    document.getElementById('temp-r-plus').addEventListener('click', () => {
-      if (!requireEngine('調整溫度')) return;
-      state.climatePower = true; state.autoMode = false;
-      state.passengerTemp = Math.min(28, state.passengerTemp + 1);
-      playClick(940, 0.045, 0.18); render();
-    });
-
     document.getElementById('fan-minus').addEventListener('click', () => {
       if (!requireEngine('調整風量')) return;
       state.autoMode = false;
@@ -1835,6 +1894,44 @@
       render();
     });
 
+    // 5 Iconic R55 Chrome Aircraft Toggle Switches
+    document.getElementById('tog-win-l').addEventListener('click', () => {
+      if (!requireEngine('操作電動窗')) return;
+      state.windowLeftOpen = !state.windowLeftOpen;
+      playToggleSnap(state.windowLeftOpen);
+      playWindowMotor(state.windowLeftOpen);
+      showToast(state.windowLeftOpen ? '🪟 撥桿往下：駕駛座車窗已降下' : '🪟 撥桿往上：駕駛座車窗已關上');
+      render();
+    });
+
+    document.getElementById('tog-win-r').addEventListener('click', () => {
+      if (!requireEngine('操作電動窗')) return;
+      state.windowRightOpen = !state.windowRightOpen;
+      playToggleSnap(state.windowRightOpen);
+      playWindowMotor(state.windowRightOpen);
+      showToast(state.windowRightOpen ? '🪟 撥桿往下：副駕車窗已降下' : '🪟 撥桿往上：副駕車窗已關上');
+      render();
+    });
+
+    document.getElementById('tog-fog').addEventListener('click', () => {
+      if (!requireEngine('開啟前霧燈')) return;
+      state.fogLightOn = !state.fogLightOn;
+      playToggleSnap(state.fogLightOn);
+      showToast(state.fogLightOn ? '💡 前霧燈撥桿開啟！照亮前方路面' : '💡 前霧燈已關閉');
+      render();
+    });
+
+    document.getElementById('tog-lock').addEventListener('click', () => {
+      state.doorsLocked = !state.doorsLocked;
+      playDoorLock(state.doorsLocked);
+      showToast(state.doorsLocked ? '🔒 中控鎖已上鎖' : '🔓 中控鎖已解鎖');
+      render();
+    });
+
+    document.getElementById('tog-barn').addEventListener('click', toggleSplitDoors);
+    document.getElementById('mini-diagram-box').addEventListener('click', toggleSplitDoors);
+
+    // Gears + SPORT + Mood Light
     document.querySelectorAll('.gear-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextGear = btn.dataset.gear;
@@ -1876,17 +1973,8 @@
       render();
     });
 
-    document.getElementById('btn-splitdoor').addEventListener('click', toggleSplitDoors);
-    document.getElementById('mini-diagram-box').addEventListener('click', toggleSplitDoors);
-
-    document.getElementById('btn-mood').addEventListener('click', () => {
-      if (!requireEngine('切換車室氛圍燈')) return;
-      state.moodIndex = (state.moodIndex + 1) % MOOD_PRESETS.length;
-      const mood = MOOD_PRESETS[state.moodIndex];
-      playClick(mood.id === 'off' ? 440 : 980, 0.05, 0.18);
-      showToast(mood.id === 'off' ? '💡 車室氛圍燈已關閉' : `✨ MINI 車室氛圍燈：${mood.label}`);
-      render();
-    });
+    document.getElementById('btn-mood').addEventListener('click', cycleMoodLight);
+    document.getElementById('overhead-mood-btn').addEventListener('click', cycleMoodLight);
 
     document.querySelectorAll('.screen-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
