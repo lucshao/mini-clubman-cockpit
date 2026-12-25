@@ -902,12 +902,12 @@ html, body {
   gap: 3px;
 }
 .ub-item {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  border: 1.4px solid rgba(255, 222, 170, 0.56);
-  background: rgba(24, 22, 20, 0.88);
-  font-size: 18px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(255, 222, 170, 0.58);
+  background: rgba(24, 22, 20, 0.9);
+  font-size: 21px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -916,15 +916,36 @@ html, body {
   transition: transform 0.14s, border-color 0.18s;
 }
 .ub-item:active { transform: scale(0.86) rotate(-8deg); border-color: var(--mini-orange); }
+/* Large finger-friendly flipped-up Cool Champagne lid bar above the open cavity */
 .upper-box-close {
-  border: 1px solid rgba(212, 185, 150, 0.45);
-  background: rgba(14, 14, 18, 0.92);
-  color: #f4eadb;
-  font-size: 9px;
-  font-weight: 800;
-  padding: 1.5px 10px;
-  border-radius: 999px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  height: 36px;
+  border-radius: 10px 10px 6px 6px;
+  border: 1.5px solid rgba(235, 212, 180, 0.78);
+  background: linear-gradient(180deg, rgba(196, 170, 136, 0.94) 0%, rgba(122, 102, 78, 0.94) 100%);
+  color: #17130f;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 236, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px) scaleY(0.75);
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 18;
+}
+.upper-box-close:active { transform: translateY(2px) scale(0.96); }
+.upper-secret-box.open .upper-box-close {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scaleY(1);
 }
 .upper-box-lid {
   position: absolute;
@@ -1102,8 +1123,8 @@ html, body {
   .passenger-vent-tag { top: 4%; right: 4%; font-size: 8.5px; padding: 2px 7px; }
   .upper-secret-box { left: 3%; width: 57%; top: 30%; height: 21%; }
   .ub-pill-hint { padding: 3px 7px; font-size: 8.8px; }
-  .ub-item { width: 25px; height: 25px; font-size: 14px; border-radius: 6px; }
-  .upper-box-close { font-size: 7.5px; padding: 1px 7px; }
+  .ub-item { width: 32px; height: 32px; font-size: 17px; border-radius: 8px; }
+  .upper-box-close { bottom: calc(100% + 4px); height: 32px; font-size: 10.5px; border-radius: 9px 9px 5px 5px; }
   .gb-pill-hint { padding: 6px 10px; font-size: 9.8px; }
   .gb-item { width: 28px; height: 28px; font-size: 15px; border-radius: 7px; }
   .glovebox-close-btn { padding: 5px 9px; font-size: 9.5px; }
