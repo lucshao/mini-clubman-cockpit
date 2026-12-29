@@ -817,7 +817,7 @@
   let wiperPauseFrames = 0;
   let lastSwishSide = -1;
 
-  const OBJ_POS_Y = 0.71;
+  const OBJ_POS_Y = 0.62;
 
   function imgToCanvas(u, v) {
     const wsImg = document.getElementById('windshield-img');
@@ -907,20 +907,19 @@
   }
 
   function drawInfiniteRoad() {
-    const cruiseTarget = state.sportMode ? 82 : 65;
+    const cruiseTarget = 68;
     const targetSpeed = (state.engineOn && state.gear === 'D')
       ? cruiseTarget
       : (state.engineOn && state.gear === 'R')
         ? -14
         : 0;
 
-    roadSpeed += (targetSpeed - roadSpeed) * (targetSpeed === 0 ? 0.085 : (state.sportMode ? 0.068 : 0.048));
+    roadSpeed += (targetSpeed - roadSpeed) * (targetSpeed === 0 ? 0.085 : 0.048);
     if (Math.abs(roadSpeed) < 0.2 && targetSpeed === 0) roadSpeed = 0;
 
     updateEngineHumAudio();
 
     const kmh = Math.round(Math.abs(roadSpeed));
-    // Update R55 Column Tachometer digital speed LCD + Giant 1:1 Center Speedometer rotating needle & 270° arc
     const tachSpdEl = document.getElementById('tach-speed-lcd');
     if (tachSpdEl) tachSpdEl.innerHTML = `${kmh} <small>km/h</small>`;
     const badgeEl = document.getElementById('speedo-pointer-badge');
@@ -928,13 +927,13 @@
     const speedFrac = Math.min(240, Math.abs(roadSpeed)) / 240;
     const arcEl = document.getElementById('speedo-arc-progress');
     if (arcEl) {
-      const arcFill = speedFrac * 641;
-      arcEl.setAttribute('stroke-dasharray', `${arcFill.toFixed(1)} 660`);
+      const arcFill = speedFrac * 410;
+      arcEl.setAttribute('stroke-dasharray', `${arcFill.toFixed(1)} 430`);
     }
     const needleGrp = document.getElementById('speedo-needle-group');
     if (needleGrp) {
       const needleDeg = -135 + speedFrac * 270;
-      needleGrp.setAttribute('transform', `rotate(${needleDeg.toFixed(2)} 160 160)`);
+      needleGrp.setAttribute('transform', `rotate(${needleDeg.toFixed(2)} 100 100)`);
     }
 
     const homeGearEl = document.getElementById('home-gear');
@@ -944,9 +943,7 @@
     if (!state.washerActive && state.wiperMode === 0) {
       const subEl = document.getElementById('cluster-sub');
       if (subEl) {
-        subEl.textContent = state.sportMode && state.engineOn
-          ? 'SPORT'
-          : (state.climatePower && state.engineOn ? `${state.cabinTemp}°C` : 'MINI');
+        subEl.textContent = (state.climatePower && state.engineOn) ? `${state.cabinTemp}°C` : 'MINI';
       }
     }
 
@@ -1451,10 +1448,6 @@
     btnEngine.classList.toggle('start-invite', !state.engineOn);
     btnEngine.setAttribute('aria-label', state.engineOn ? 'ENGINE 運行中，點擊 STOP 熄火' : 'ENGINE 已熄火，點擊 START 發動');
 
-    const shifter = document.getElementById('mini-shifter');
-    shifter.classList.toggle('active', state.engineOn);
-    shifter.textContent = state.gear;
-
     document.querySelectorAll('.gear-pill').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.gear === state.gear);
     });
@@ -1462,7 +1455,7 @@
 
     // R55 Single Tachometer Needle (0..8 x1000 RPM)
     const rpmDeg = state.engineOn
-      ? (state.gear === 'D' ? (state.sportMode ? 18 : -18) : state.gear === 'R' ? -52 : (state.sportMode ? -68 : -84))
+      ? (state.gear === 'D' ? -16 : state.gear === 'R' ? -52 : -84)
       : -122;
     document.getElementById('needle-rpm').style.transform = `rotate(${rpmDeg}deg)`;
 
@@ -1470,14 +1463,10 @@
     if (Math.abs(roadSpeed) < 0.2) {
       wsImg.style.transform = `scale(1) rotate(${(state.steerAngle * 0.03).toFixed(2)}deg)`;
     }
-    document.getElementById('fog-beam').classList.toggle('on', state.engineOn && state.fogLightOn);
-    document.getElementById('sport-tint').classList.toggle('on', state.engineOn && state.sportMode);
     document.getElementById('sunglasses-tint').classList.toggle('on', state.sunglassesOn);
     document.getElementById('flashlight-beam').classList.toggle('on', state.flashlightOn);
-    document.getElementById('win-edge-l').classList.toggle('open', state.windowLeftOpen);
-    document.getElementById('win-edge-r').classList.toggle('open', state.windowRightOpen);
 
-    // R55 Single-Zone MINI-Wing Climate Control
+    // R55 Single-Zone Auto Climate Control
     const on = state.engineOn && state.climatePower;
     const tempLcd = document.getElementById('lcd-temp');
     tempLcd.textContent = on ? `${state.cabinTemp}°C` : '--°';
@@ -1488,8 +1477,6 @@
     document.getElementById('btn-auto').classList.toggle('active', on && state.autoMode);
     document.getElementById('btn-ac').classList.toggle('on-blue', on && state.acOn);
     document.getElementById('btn-recirc').classList.toggle('on-amber', state.engineOn && state.recirc);
-    document.getElementById('btn-fdefrost').classList.toggle('on-amber', state.engineOn && state.frontDefrost);
-    document.getElementById('btn-rdefrost').classList.toggle('on-amber', state.engineOn && state.rearDefrost);
     document.getElementById('btn-rain').classList.toggle('on-blue', state.rainOn);
     document.getElementById('btn-hazard').classList.toggle('blinking', state.hazardOn);
 
@@ -1502,33 +1489,16 @@
     document.getElementById('passenger-vent-tag').textContent = `❄ ${state.cabinTemp}°C · ${state.fanLevel}格`;
     updateFanAudio();
 
-    // 5 Chrome Aircraft Toggle Switches
-    document.getElementById('tog-win-l').classList.toggle('active-blue', state.windowLeftOpen);
-    document.getElementById('tog-win-r').classList.toggle('active-blue', state.windowRightOpen);
-    document.getElementById('tog-fog').classList.toggle('active', state.engineOn && state.fogLightOn);
-    document.getElementById('tog-lock').classList.toggle('active', state.doorsLocked);
-    document.getElementById('tog-barn').classList.toggle('active', state.splitDoorsOpen);
-
-    // Center Speedo Tell-Tales
-    document.getElementById('tell-fog').classList.toggle('on-green', state.engineOn && state.fogLightOn);
-    document.getElementById('tell-lock').classList.toggle('on-amber', state.doorsLocked);
-
-    // Lower Console SPORT + Mood Light
-    document.getElementById('btn-sport').classList.toggle('active', state.engineOn && state.sportMode);
+    // Mood Light Button
     const mood = MOOD_PRESETS[state.moodIndex];
     const moodBtn = document.getElementById('btn-mood');
     moodBtn.classList.toggle('active', mood.id !== 'off');
-    moodBtn.textContent = mood.id === 'off' ? '氛圍燈:關' : `燈·${mood.label.slice(0, 2)}`;
+    moodBtn.querySelector('span').textContent = mood.id === 'off' ? '💡 關' : `💡 ${mood.label.slice(0, 2)}`;
 
     // Clubman Vehicle Status Diagram
     const diag = document.getElementById('mini-diagram-box');
     diag.classList.toggle('doors-open', state.splitDoorsOpen);
-    diag.classList.toggle('fog-on', state.engineOn && state.fogLightOn);
-    diag.classList.toggle('win-l-open', state.windowLeftOpen);
-    diag.classList.toggle('win-r-open', state.windowRightOpen);
-    document.getElementById('veh-mode').textContent = state.sportMode ? 'SPORT' : 'NORMAL';
-    document.getElementById('veh-doors').textContent =
-      state.splitDoorsOpen ? '尾門開' : (state.doorsLocked ? '已上鎖' : '尾門關');
+    document.getElementById('veh-doors').textContent = state.splitDoorsOpen ? '尾門開' : '尾門關';
     document.getElementById('veh-angle').textContent = `${Math.round(state.steerAngle)}°`;
 
     document.getElementById('sig-l').classList.toggle('active', state.engineOn && state.signal === 'L');
@@ -1538,22 +1508,21 @@
     syncRadioTimer();
 
     const wiperNames = ['雨刷: 關', '雨刷: 慢', '雨刷: 快'];
-    document.getElementById('stalk-status').textContent = state.washerActive ? '噴水清潔中!' : wiperNames[state.wiperMode];
+    document.getElementById('stalk-status').textContent = state.washerActive ? '噴水中!' : wiperNames[state.wiperMode];
     document.getElementById('stalk-down').classList.toggle('active', state.engineOn && state.wiperMode > 0);
     document.getElementById('cluster-sub').textContent =
-      state.washerActive ? 'WASH' : state.wiperMode > 0 ? `WIPER ${state.wiperMode}` : (state.sportMode && state.engineOn ? 'SPORT' : (on ? `${state.cabinTemp}°C` : 'MINI'));
+      state.washerActive ? 'WASH' : state.wiperMode > 0 ? `W${state.wiperMode}` : (on ? `${state.cabinTemp}°C` : 'MINI');
 
-    document.getElementById('steering-wheel').style.transform = `rotate(${state.steerAngle}deg)`;
     document.getElementById('upper-secret-box').classList.toggle('open', state.upperBoxOpen);
     document.getElementById('panel-right').classList.toggle('gb-open', state.gloveboxOpen);
     document.getElementById('gb-sun').classList.toggle('active', state.sunglassesOn);
     document.getElementById('gb-flash').classList.toggle('active', state.flashlightOn);
 
-    document.getElementById('home-ac').textContent = on ? `${state.cabinTemp}°C · ${state.fanLevel}格` : '已關閉';
+    document.getElementById('home-ac').textContent = on ? `${state.cabinTemp}°C·${state.fanLevel}格` : '已關閉';
     document.getElementById('home-gear').textContent = `${state.gear} 檔`;
-    document.getElementById('home-doors').textContent = state.splitDoorsOpen ? '對開尾門已開' : (state.doorsLocked ? '中控已上鎖' : '尾門已關');
-    document.getElementById('home-engine').textContent = state.engineOn ? (state.sportMode ? 'SPORT 啟動' : '已啟動') : '未點火';
-    document.getElementById('nav-arrow').setAttribute('transform', `translate(150, 56) rotate(${state.steerAngle * 0.7})`);
+    document.getElementById('home-doors').textContent = state.splitDoorsOpen ? '對開尾門已開' : 'Hyde Park · 就緒';
+    document.getElementById('home-engine').textContent = state.engineOn ? '已啟動' : '未點火';
+    document.getElementById('nav-arrow').setAttribute('transform', `translate(150, 68) rotate(${state.steerAngle * 0.7})`);
 
     document.querySelectorAll('.screen-tab').forEach((t) => {
       t.classList.toggle('active', t.dataset.tab === state.screenTab);
@@ -1585,7 +1554,7 @@
       btnEngine.classList.add('hint-flash');
       setTimeout(() => btnEngine.classList.remove('hint-flash'), 950);
     }
-    showToast(`🔑 請先按方向盤旁「START ENGINE」發動引擎，才能${actionLabel}！`);
+    showToast(`🔑 請先按方向盤右側「START ENGINE」發動引擎，才能${actionLabel}！`);
     return false;
   }
 
@@ -1620,7 +1589,7 @@
     btnUp.classList.add('flash');
     addWasherSpray();
     render();
-    showToast('💦 撥桿往上！前擋風玻璃噴水＋雨刷清潔');
+    showToast('💦 前擋風玻璃噴水＋雨刷清潔！');
     setTimeout(() => {
       arm.classList.remove('flick-up');
       btnUp.classList.remove('flash');
@@ -1638,13 +1607,13 @@
       playClick(760 + state.wiperMode * 160, 0.06, 0.2);
       wiperMoving = true;
       wiperPauseFrames = 0;
-      showToast('撥桿往下（第 1 下）：🌧 雨刷慢刷');
+      showToast('🌧 雨刷慢速擺動');
     } else if (state.wiperMode === 2) {
       state.washerActive = false;
       playClick(760 + state.wiperMode * 160, 0.06, 0.2);
       wiperMoving = true;
       wiperPauseFrames = 0;
-      showToast('撥桿往下（第 2 下）：🌧 雨刷快刷');
+      showToast('🌧 雨刷快速擺動');
     } else {
       state.autoWipeCount = 0;
       state.washerActive = false;
@@ -1655,7 +1624,7 @@
       if (wiperAngle > 0.001) wiperDir = -1;
       stopSprayNow();
       playClick(420, 0.05, 0.14);
-      showToast('撥桿往下（第 3 下）：雨刷已停止');
+      showToast('雨刷已停止');
     }
     render();
     setTimeout(() => arm.classList.remove('flick-down'), 260);
@@ -1672,19 +1641,14 @@
       state.engineOn = !state.engineOn;
       if (state.engineOn) {
         playEngineStart();
-        showToast('🚗 MINI 引擎啟動！準備享受 Go-Kart 駕馭樂趣');
+        showToast('🚗 MINI Hyde Park 引擎啟動！出發兜風囉');
       } else {
         state.gear = 'P';
-        state.sportMode = false;
-        state.fogLightOn = false;
         state.climatePower = false;
         state.autoMode = false;
         state.acOn = false;
         state.fanLevel = 0;
         state.recirc = false;
-        state.frontDefrost = false;
-        state.rearDefrost = false;
-        state.prevClimateBeforeDefrost = null;
         state.autoStartedClimateByAC = false;
         state.signal = null;
         state.wiperMode = 0;
@@ -1707,7 +1671,7 @@
       render();
     });
 
-    // 12 o'clock Hazard Triangle Crown on Center Speedo
+    // Hazard Warning Button
     document.getElementById('btn-hazard').addEventListener('click', () => {
       state.hazardOn = !state.hazardOn;
       playClick(760, 0.06, 0.2);
@@ -1715,17 +1679,15 @@
       render();
     });
 
-    // R55 Single-Zone MINI-Wing Auto Climate Control
+    // R55 Single-Zone Auto Climate Control
     document.getElementById('btn-auto').addEventListener('click', () => {
       if (!requireEngine('開啟空調')) return;
-      state.prevClimateBeforeDefrost = null;
       state.autoStartedClimateByAC = false;
       if (state.autoMode && state.climatePower && state.cabinTemp === 23 && state.fanLevel === 2) {
         state.climatePower = false;
         state.autoMode = false;
         state.acOn = false;
         state.fanLevel = 0;
-        state.frontDefrost = false;
         stopFanNodeNow();
         playClick(460, 0.07, 0.16);
         showToast('空調已關閉');
@@ -1766,7 +1728,7 @@
         if (state.fanLevel === 0) state.fanLevel = 2;
       } else {
         state.acOn = !state.acOn;
-        if (!state.acOn && state.autoStartedClimateByAC && !state.autoMode && !state.frontDefrost) {
+        if (!state.acOn && state.autoStartedClimateByAC && !state.autoMode) {
           state.climatePower = false;
           state.fanLevel = 0;
           state.autoStartedClimateByAC = false;
@@ -1785,61 +1747,10 @@
       render();
     });
 
-    document.getElementById('btn-fdefrost').addEventListener('click', () => {
-      if (!requireEngine('開啟前除霧')) return;
-      state.frontDefrost = !state.frontDefrost;
-      if (state.frontDefrost) {
-        state.prevClimateBeforeDefrost = {
-          climatePower: state.climatePower,
-          fanLevel: state.fanLevel,
-          autoMode: state.autoMode,
-          acOn: state.acOn
-        };
-        state.climatePower = true;
-        state.autoMode = false;
-        if (state.fanLevel < 4) state.fanLevel = 4;
-        playClick(860, 0.05, 0.18);
-        showToast('前擋除霧開啟（風量提升至 4 格以上）');
-      } else {
-        const prev = state.prevClimateBeforeDefrost;
-        state.prevClimateBeforeDefrost = null;
-        if (prev) {
-          state.climatePower = prev.climatePower;
-          state.fanLevel = prev.fanLevel;
-          state.autoMode = prev.autoMode;
-          state.acOn = prev.acOn;
-        } else {
-          state.climatePower = false;
-          state.fanLevel = 0;
-          state.autoMode = false;
-          state.acOn = false;
-        }
-        if (!state.climatePower || state.fanLevel === 0) stopFanNodeNow();
-        stopHtmlSfx();
-        playClick(440, 0.05, 0.14);
-        showToast('前擋除霧關閉（風扇音效已停止）');
-      }
-      render();
-    });
-
-    document.getElementById('btn-rdefrost').addEventListener('click', () => {
-      if (!requireEngine('開啟後除霧')) return;
-      state.rearDefrost = !state.rearDefrost;
-      if (!state.rearDefrost) {
-        stopHtmlSfx();
-        playClick(420, 0.05, 0.12);
-        showToast('後擋除霧關閉');
-      } else {
-        playClick(800, 0.05, 0.18);
-        showToast('後擋除霧開啟');
-      }
-      render();
-    });
-
     document.getElementById('btn-rain').addEventListener('click', () => {
       state.rainOn = !state.rainOn;
       playClick(680, 0.06, 0.18);
-      showToast(state.rainOn ? '🌧 開始下雨了！發動後可撥動雨刷' : '☀ 天氣放晴囉');
+      showToast(state.rainOn ? '🌧 開始下雨了！發動後可按雨刷清潔' : '☀ 天氣放晴囉');
       render();
     });
 
@@ -1856,7 +1767,6 @@
     document.getElementById('fan-minus').addEventListener('click', () => {
       if (!requireEngine('調整風量')) return;
       state.autoMode = false;
-      state.prevClimateBeforeDefrost = null;
       state.fanLevel = Math.max(0, state.fanLevel - 1);
       if (state.fanLevel === 0) {
         state.climatePower = false;
@@ -1870,51 +1780,15 @@
     document.getElementById('fan-plus').addEventListener('click', () => {
       if (!requireEngine('調整風量')) return;
       state.climatePower = true; state.autoMode = false;
-      state.prevClimateBeforeDefrost = null;
       state.fanLevel = Math.min(7, state.fanLevel + 1);
       playClick(960, 0.05, 0.18);
       showToast(`風量：${state.fanLevel} 格`);
       render();
     });
 
-    // 5 Iconic R55 Chrome Aircraft Toggle Switches
-    document.getElementById('tog-win-l').addEventListener('click', () => {
-      if (!requireEngine('操作電動窗')) return;
-      state.windowLeftOpen = !state.windowLeftOpen;
-      playToggleSnap(state.windowLeftOpen);
-      playWindowMotor(state.windowLeftOpen);
-      showToast(state.windowLeftOpen ? '🪟 撥桿往下：駕駛座車窗已降下' : '🪟 撥桿往上：駕駛座車窗已關上');
-      render();
-    });
-
-    document.getElementById('tog-win-r').addEventListener('click', () => {
-      if (!requireEngine('操作電動窗')) return;
-      state.windowRightOpen = !state.windowRightOpen;
-      playToggleSnap(state.windowRightOpen);
-      playWindowMotor(state.windowRightOpen);
-      showToast(state.windowRightOpen ? '🪟 撥桿往下：副駕車窗已降下' : '🪟 撥桿往上：副駕車窗已關上');
-      render();
-    });
-
-    document.getElementById('tog-fog').addEventListener('click', () => {
-      if (!requireEngine('開啟前霧燈')) return;
-      state.fogLightOn = !state.fogLightOn;
-      playToggleSnap(state.fogLightOn);
-      showToast(state.fogLightOn ? '💡 前霧燈撥桿開啟！照亮前方路面' : '💡 前霧燈已關閉');
-      render();
-    });
-
-    document.getElementById('tog-lock').addEventListener('click', () => {
-      state.doorsLocked = !state.doorsLocked;
-      playDoorLock(state.doorsLocked);
-      showToast(state.doorsLocked ? '🔒 中控鎖已上鎖' : '🔓 中控鎖已解鎖');
-      render();
-    });
-
-    document.getElementById('tog-barn').addEventListener('click', toggleSplitDoors);
     document.getElementById('mini-diagram-box').addEventListener('click', toggleSplitDoors);
 
-    // Gears + SPORT + Mood Light
+    // Gears (P / R / N / D) + Mood Light
     document.querySelectorAll('.gear-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextGear = btn.dataset.gear;
@@ -1948,16 +1822,7 @@
       });
     });
 
-    document.getElementById('btn-sport').addEventListener('click', () => {
-      if (!requireEngine('切換 SPORT 模式')) return;
-      state.sportMode = !state.sportMode;
-      playChime(state.sportMode ? [587.33, 880, 1174.66] : [659.25, 523.25], 0.16);
-      showToast(state.sportMode ? '🏁 MINI SPORT 運動模式啟動！提速與聲浪升級' : '已切回一般 NORMAL 駕駛模式');
-      render();
-    });
-
     document.getElementById('btn-mood').addEventListener('click', cycleMoodLight);
-    document.getElementById('overhead-mood-btn').addEventListener('click', cycleMoodLight);
 
     document.querySelectorAll('.screen-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
@@ -2013,6 +1878,7 @@
       stalkBox.addEventListener(ev, () => { stalkStartY = null; });
     });
 
+    // Steering wheel drag-to-steer + horn hotspot over real MINI wing emblem
     const wheel = document.getElementById('steering-wheel');
     let dragStartX = null;
     let startAngle = 0;
@@ -2027,9 +1893,8 @@
       if (dragStartX === null) return;
       const dx = e.clientX - dragStartX;
       state.steerAngle = Math.max(-45, Math.min(45, startAngle + dx * 0.65));
-      wheel.style.transform = `rotate(${state.steerAngle}deg)`;
       document.getElementById('veh-angle').textContent = `${Math.round(state.steerAngle)}°`;
-      document.getElementById('nav-arrow').setAttribute('transform', `translate(150, 56) rotate(${state.steerAngle * 0.7})`);
+      document.getElementById('nav-arrow').setAttribute('transform', `translate(150, 68) rotate(${state.steerAngle * 0.7})`);
     });
     const endWheel = () => {
       if (dragStartX === null) return;
@@ -2046,19 +1911,17 @@
       showToast('📢 叭叭！（MINI 雙音喇叭）');
     });
 
-    // Authentic 2013 MINI R55 Openable Upper Secret Compartment (上層隱藏置物盒)
-    document.getElementById('upper-open-btn').addEventListener('click', () => {
-      state.upperBoxOpen = true;
-      playGloveboxSound(true);
-      showToast('✨ 發現 MINI 隱藏上層置物盒！點裡面小寶物看看');
+    // Upper Secret Glovebox (open via Pepper White panel OR real chrome oval push button!)
+    const toggleUpperBox = (forceState) => {
+      state.upperBoxOpen = typeof forceState === 'boolean' ? forceState : !state.upperBoxOpen;
+      playGloveboxSound(state.upperBoxOpen);
+      showToast(state.upperBoxOpen ? '✨ 上層手套箱已打開！點裡面小寶物看看' : '上層手套箱已關妥');
       render();
-    });
-    document.getElementById('upper-close-btn').addEventListener('click', () => {
-      state.upperBoxOpen = false;
-      playGloveboxSound(false);
-      showToast('上層置物盒已關妥');
-      render();
-    });
+    };
+    document.getElementById('upper-open-btn').addEventListener('click', () => toggleUpperBox(true));
+    document.getElementById('upper-close-btn').addEventListener('click', () => toggleUpperBox(false));
+    document.getElementById('upper-push-btn').addEventListener('click', () => toggleUpperBox());
+
     document.getElementById('ub-key').addEventListener('click', () => {
       playDoorLock(false);
       setTimeout(() => playChime([880, 1174.66], 0.14), 120);
@@ -2080,16 +1943,17 @@
       showToast('📸 喀嚓！拍下海邊公路兜風紀念照！');
     });
 
+    // Lower Main Glovebox
     document.getElementById('glovebox-open-btn').addEventListener('click', () => {
       state.gloveboxOpen = true;
       playGloveboxSound(true);
-      showToast('手套箱已打開！點裡面的寶貝看看');
+      showToast('下層手套箱已打開！點裡面的寶貝看看');
       render();
     });
     document.getElementById('glovebox-close-btn').addEventListener('click', () => {
       state.gloveboxOpen = false;
       playGloveboxSound(false);
-      showToast('手套箱已關上');
+      showToast('下層手套箱已關上');
       render();
     });
 
@@ -2137,44 +2001,6 @@
     }
   }
 
-  function buildGiantSpeedoDial() {
-    const layer = document.getElementById('speedo-ticks-layer');
-    if (!layer) return;
-    const ns = 'http://www.w3.org/2000/svg';
-    const cx = 160, cy = 160;
-    for (let kmh = 0; kmh <= 240; kmh += 10) {
-      const deg = -135 + (kmh / 240) * 270;
-      const rad = (deg - 90) * (Math.PI / 180);
-      const isMajor = kmh % 20 === 0;
-      const rOut = 141.5;
-      const rIn = isMajor ? 134 : 137;
-      const line = document.createElementNS(ns, 'line');
-      line.setAttribute('x1', (cx + Math.cos(rad) * rIn).toFixed(1));
-      line.setAttribute('y1', (cy + Math.sin(rad) * rIn).toFixed(1));
-      line.setAttribute('x2', (cx + Math.cos(rad) * rOut).toFixed(1));
-      line.setAttribute('y2', (cy + Math.sin(rad) * rOut).toFixed(1));
-      line.setAttribute('stroke', isMajor ? '#f3e3cc' : 'rgba(235, 215, 188, 0.52)');
-      line.setAttribute('stroke-width', isMajor ? '2.2' : '1.2');
-      line.setAttribute('stroke-linecap', 'round');
-      layer.appendChild(line);
-
-      if (isMajor && kmh !== 120) {
-        const rTxt = 125.5;
-        const txt = document.createElementNS(ns, 'text');
-        txt.setAttribute('x', (cx + Math.cos(rad) * rTxt).toFixed(1));
-        txt.setAttribute('y', (cy + Math.sin(rad) * rTxt + 3.0).toFixed(1));
-        txt.setAttribute('text-anchor', 'middle');
-        txt.setAttribute('fill', kmh % 40 === 0 ? '#f8ebd8' : 'rgba(238, 220, 196, 0.72)');
-        txt.setAttribute('font-size', kmh % 40 === 0 ? '8.8' : '7.0');
-        txt.setAttribute('font-weight', '800');
-        txt.setAttribute('font-family', 'system-ui, sans-serif');
-        txt.textContent = String(kmh);
-        layer.appendChild(txt);
-      }
-    }
-  }
-
-  buildGiantSpeedoDial();
   bindEvents();
   render();
   requestAnimationFrame(() => {
