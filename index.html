@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=9" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=9" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=9" />
-  <link rel="stylesheet" href="./styles.css?v=9" />
+  <link rel="manifest" href="./manifest.json?v=10" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=10" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=10" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -39,18 +39,17 @@
     <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
 
     <!-- =====================================================
-         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v8)
-         Built directly on the real 839x414 LHD Hyde Park dashboard photo
-         with live animated Pepper White twin-champagne-stripe hood & road
-         + Multi-Color / Auto-Rainbow Ambient LED Light Strips!
+         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v10)
+         True 60fps 3D Perspective Coastal Highway Driving Engine (D & R)
+         framed beneath the real Pepper White twin-stripe MINI hood!
          ===================================================== -->
     <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman Hyde Park 左駕實拍駕艙模擬器">
       <div class="cockpit-stage" id="cockpit-stage">
 
-        <!-- LAYER 1: Live Animated Windshield (Pepper White + Twin Champagne Stripe Hood & Moving Coastal Road) -->
+        <!-- LAYER 1: Live 60FPS 3D Coastal Highway Canvas + Real Transparent Pepper White Twin-Stripe Hood Overlay -->
         <div class="windshield-zone" id="windshield-zone">
-          <img class="windshield-img" id="windshield-img" src="./assets/windshield.jpg" alt="2013 MINI Cooper Clubman 奶油白雙條香檳飾條引擎蓋與海岸公路視野" />
           <canvas id="road-canvas"></canvas>
+          <img class="windshield-img" id="windshield-img" src="./assets/hood_overlay.png" alt="2013 MINI Cooper Clubman 奶油白雙條香檳飾條引擎蓋" draggable="false" />
           <div class="sunglasses-tint" id="sunglasses-tint"></div>
           <div class="flashlight-beam" id="flashlight-beam"></div>
           <div class="ac-breeze-bar" id="ac-breeze-bar"></div>
@@ -415,6 +414,6 @@
   </main>
 
   <div class="camera-flash" id="camera-flash"></div>
-  <script src="./app.js?v=9"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

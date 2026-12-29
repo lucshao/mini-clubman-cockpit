@@ -198,12 +198,14 @@ html, body {
 }
 .windshield-img {
   position: absolute;
-  inset: -4% -2%;
-  width: 104%;
+  inset: -4% -4%;
+  width: 108%;
   height: 108%;
   object-fit: cover;
   object-position: center 73%;
-  transition: transform 0.25s ease-out;
+  z-index: 2;
+  pointer-events: none;
+  transition: transform 0.14s ease-out;
 }
 #road-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 #windshield-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; pointer-events: none; }
@@ -794,14 +796,14 @@ html, body {
 .cam-view { position: relative; width: 100%; height: 100%; background: #0e1116; border-radius: 0.55cqw; overflow: hidden; }
 #camera-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cam-rec {
-  position: absolute; top: 0.25cqh; left: 0.35cqw;
-  font-size: 0.56cqw; font-weight: 800; color: #ff5b52;
-  background: rgba(8, 10, 14, 0.78); padding: 0.08cqh 0.3cqw; border-radius: 0.25cqw;
+  position: absolute; top: 0.35cqh; left: 12%;
+  font-size: 0.54cqw; font-weight: 800; color: #ff5b52;
+  background: rgba(8, 10, 14, 0.8); padding: 0.08cqh 0.3cqw; border-radius: 0.25cqw;
 }
 .cam-label {
-  position: absolute; top: 0.25cqh; right: 0.35cqw;
-  font-size: 0.56cqw; color: #ffcb6b; font-weight: 700;
-  background: rgba(8, 10, 14, 0.78); padding: 0.08cqh 0.3cqw; border-radius: 0.25cqw;
+  position: absolute; top: 0.35cqh; right: 12%;
+  font-size: 0.54cqw; color: #ffcb6b; font-weight: 700;
+  background: rgba(8, 10, 14, 0.8); padding: 0.08cqh 0.3cqw; border-radius: 0.25cqw;
 }
 
 /* Clubman Status Pane */

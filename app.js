@@ -852,7 +852,13 @@
   }
 
   /* =========================================================
-     PANORAMIC WINDSHIELD CANVAS: ROAD OPTICAL FLOW, SPRAY, RAIN & WIPERS
+     TRUE 3D ARCADE COASTAL HIGHWAY DRIVING ENGINE (60FPS)
+     - Genuine 3D perspective road projection with curves & hills
+     - Real forward motion in D gear & true backward motion in R gear
+     - Photorealistic Pepper White twin-stripe MINI hood overlay on top
+     - Real 3D roadside cliffs, cypress/pine trees, continuous steel
+       ocean guardrail, highway signs, lighthouse, sailboats & oncoming cars
+     - Matching true 3D rear-view camera looking backward in R gear!
      ========================================================= */
   const roadCanvas = document.getElementById('road-canvas');
   const rctx = roadCanvas.getContext('2d');
@@ -866,10 +872,22 @@
   let sprayParticles = [];
   let sprayFrames = 0;
 
-  let roadSpeed = 0;
-  let roadDist = 0;
-  let zoomPhase = 0;
+  // 3D World & Vehicle Physics State
+  const SEG_LEN = 200;        // 5 meters per segment in world units
+  const ROAD_W = 1400;        // 2-lane coastal highway width
+  const CAM_H = 1020;         // MINI driver eye height
+  const CAM_D = 0.84;         // natural 55-60 deg FOV focal factor
+  const DRAW_SEGS = 92;       // ~460 meters forward draw distance
+  const TRACK_SEGS = 360;     // 1.8 km seamless scenic Big Sur coastal loop
+  const TRACK_LEN = TRACK_SEGS * SEG_LEN;
+
+  let roadSpeed = 0;          // km/h (positive = D forward, negative = R reverse)
+  let worldZ = 18 * SEG_LEN;  // true continuous position along 3D highway
+  let playerX = 0.44;         // lateral position (-1..+1, +0.44 = center of LHD right lane)
+  let skyOffset = 0;          // parallax backdrop horizontal offset from curves
   let smoothedSteer = 0;
+  let rainBlend = 0;          // smooth 0..1 weather transition for sky/wet asphalt
+  let lastFrameTime = performance.now();
 
   let wiperAngle = 0;
   let wiperDir = 1;
@@ -877,56 +895,134 @@
   let wiperPauseFrames = 0;
   let lastSwishSide = -1;
 
-  const OBJ_POS_Y = 0.73;
-
-  function imgToCanvas(u, v) {
-    const wsImg = document.getElementById('windshield-img');
-    const natW = (wsImg && wsImg.naturalWidth) || 1280;
-    const natH = (wsImg && wsImg.naturalHeight) || 720;
-    const boxX = -0.02 * cw;
-    const boxY = -0.04 * ch;
-    const boxW = 1.04 * cw;
-    const boxH = 1.08 * ch;
-    const imgRatio = natW / natH;
-    const boxRatio = boxW / boxH;
-    let drawW, drawH, offX, offY;
-    if (boxRatio > imgRatio) {
-      drawW = boxW;
-      drawH = boxW / imgRatio;
-      offX = 0;
-      offY = (boxH - drawH) * OBJ_POS_Y;
-    } else {
-      drawH = boxH;
-      drawW = boxH * imgRatio;
-      offX = (boxW - drawW) * 0.5;
-      offY = 0;
-    }
-    return [boxX + offX + u * drawW, boxY + offY + v * drawH];
+  // Deterministic pseudo-random helper for consistent rich coastal scenery
+  function hashNoise(n) {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
   }
 
-  function getImgDrawBox(targetW, targetH) {
-    const wsImg = document.getElementById('windshield-img');
-    const natW = (wsImg && wsImg.naturalWidth) || 1280;
-    const natH = (wsImg && wsImg.naturalHeight) || 720;
-    const boxX = -0.02 * targetW;
-    const boxY = -0.04 * targetH;
-    const boxW = 1.04 * targetW;
-    const boxH = 1.08 * targetH;
-    const imgRatio = natW / natH;
-    const boxRatio = boxW / boxH;
-    let drawW, drawH, offX, offY;
-    if (boxRatio > imgRatio) {
-      drawW = boxW;
-      drawH = boxW / imgRatio;
-      offX = 0;
-      offY = (boxH - drawH) * OBJ_POS_Y;
-    } else {
-      drawH = boxH;
-      drawW = boxH * imgRatio;
-      offX = (boxW - drawW) * 0.5;
-      offY = 0;
+  // Build 360-segment scenic Big Sur coastal highway loop (smooth curves, hills & props)
+  const trackSegments = [];
+  (function buildCoastalTrack() {
+    const ease = (t) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
+    for (let i = 0; i < TRACK_SEGS; i++) {
+      // Smooth coastal sweeping curves (looping seamlessly at 0 and TRACK_SEGS)
+      let curve = 0;
+      if (i >= 24 && i < 82) {
+        const t = (i - 24) / 58;
+        curve = 2.1 * Math.sin(Math.PI * t); // sweeping right around coastal cliff
+      } else if (i >= 104 && i < 164) {
+        const t = (i - 104) / 60;
+        curve = -2.3 * Math.sin(Math.PI * t); // sweeping left overlooking Pacific Ocean
+      } else if (i >= 190 && i < 245) {
+        const t = (i - 190) / 55;
+        curve = 1.85 * Math.sin(Math.PI * t); // gentle right headland curve
+      } else if (i >= 270 && i < 332) {
+        const t = (i - 270) / 62;
+        curve = -1.75 * Math.sin(Math.PI * t); // sweeping left return toward straight
+      }
+
+      // Smooth rolling coastal elevation hills (periodic over TRACK_SEGS so loop seam is zero)
+      const a = (i / TRACK_SEGS) * Math.PI * 2;
+      const y = Math.sin(a * 2) * 520 + Math.sin(a * 5 + 0.8) * 240;
+
+      const props = [];
+      const r1 = hashNoise(i * 3.1 + 1);
+      const r2 = hashNoise(i * 7.7 + 19);
+
+      // Left mountain / coastal cliff scenery
+      if (i % 3 === 0) {
+        props.push({
+          side: -1,
+          offset: -1.42 - r1 * 0.65,
+          type: r2 < 0.48 ? 'cypress' : (r2 < 0.82 ? 'pine' : 'bush'),
+          scale: 0.82 + r1 * 0.55
+        });
+      }
+      if (i % 4 === 1) {
+        props.push({
+          side: -1,
+          offset: -1.24 - r2 * 0.35,
+          type: r1 < 0.62 ? 'rock' : 'bush',
+          scale: 0.78 + r2 * 0.52
+        });
+      }
+      // Curve chevron warning signs on outer edge of curves
+      if (Math.abs(curve) > 1.35 && i % 6 === 0) {
+        props.push({
+          side: curve > 0 ? -1 : 1,
+          offset: curve > 0 ? -1.16 : 1.18,
+          type: curve > 0 ? 'chevron_r' : 'chevron_l',
+          scale: 0.92
+        });
+      }
+      // Periodic scenic highway signs on right/left
+      if (i === 14 || i === 184) {
+        props.push({ side: 1, offset: 1.24, type: 'sign_hwy', scale: 1.0 });
+      }
+      if (i === 95 || i === 260) {
+        props.push({ side: 1, offset: 1.22, type: 'sign_50', scale: 0.96 });
+      }
+      // White coastal milepost reflector every 5 segments on ocean edge
+      if (i % 5 === 2) {
+        props.push({ side: 1, offset: 1.13, type: 'milepost', scale: 0.85 });
+      }
+      // Extra scenic cypress/bush clustered further up the left coastal hillside
+      if (i % 11 === 5) {
+        props.push({ side: -1, offset: -2.15 - r1 * 0.55, type: r2 < 0.55 ? 'cypress' : 'pine', scale: 0.9 + r1 * 0.35 });
+      }
+      // Iconic red-and-white coastal lighthouse on rocky ocean headland (twice per loop)
+      if (i === 52 || i === 225) {
+        props.push({ side: 1, offset: 2.35, type: 'lighthouse', scale: 1.35 });
+      }
+
+      trackSegments.push({
+        index: i,
+        curve,
+        y,
+        props,
+        // Gentle alternating asphalt bands every 2 segments for clear speed perception
+        band: Math.floor(i / 2) % 2,
+        dash: (i % 3) !== 2
+      });
     }
-    return { x: boxX + offX, y: boxY + offY, w: drawW, h: drawH };
+    // Precompute smooth y_next for each segment
+    for (let i = 0; i < TRACK_SEGS; i++) {
+      trackSegments[i].y2 = trackSegments[(i + 1) % TRACK_SEGS].y;
+    }
+    void ease;
+  })();
+
+  // Friendly oncoming scenic cars cruising smoothly in the opposite (left) lane
+  const trafficCars = [
+    { z: 32 * SEG_LEN, offset: -0.47, speed: -34, body: '#e63946', roof: '#ffffff', style: 'coupe' },
+    { z: 96 * SEG_LEN, offset: -0.49, speed: -30, body: '#f4b400', roof: '#f4b400', style: 'bug' },
+    { z: 158 * SEG_LEN, offset: -0.46, speed: -28, body: '#2b9cd8', roof: '#f4f1ea', style: 'van' },
+    { z: 220 * SEG_LEN, offset: -0.48, speed: -36, body: '#1f7a4c', roof: '#f7f4ec', style: 'coupe' },
+    { z: 280 * SEG_LEN, offset: -0.47, speed: -32, body: '#d8dee6', roof: '#c4ccd6', style: 'suv' },
+    { z: 332 * SEG_LEN, offset: -0.48, speed: -29, body: '#ff7b29', roof: '#1e2024', style: 'coupe' }
+  ];
+
+  // Scenic sky clouds & soaring seagulls
+  const skyClouds = [
+    { u: 0.12, v: 0.28, s: 1.05 },
+    { u: 0.34, v: 0.18, s: 0.85 },
+    { u: 0.58, v: 0.32, s: 1.25 },
+    { u: 0.79, v: 0.21, s: 0.92 },
+    { u: 0.94, v: 0.35, s: 0.78 }
+  ];
+  const seagulls = [
+    { u: 0.68, v: 0.38, phase: 0.0, spd: 0.012 },
+    { u: 0.74, v: 0.29, phase: 2.1, spd: 0.015 },
+    { u: 0.82, v: 0.44, phase: 4.0, spd: 0.010 }
+  ];
+
+  function lerpNum(a, b, t) { return a + (b - a) * t; }
+  function lerpRgb(c1, c2, t) {
+    const r = Math.round(lerpNum(c1[0], c2[0], t));
+    const g = Math.round(lerpNum(c1[1], c2[1], t));
+    const b = Math.round(lerpNum(c1[2], c2[2], t));
+    return `rgb(${r},${g},${b})`;
   }
 
   function resizeCanvas() {
@@ -955,30 +1051,704 @@
   }
   window.addEventListener('resize', resizeCanvas);
 
-  function drawZoomedPhotoLayer(ctx, img, box, pivotX, pivotY, scale, shiftX, alpha) {
-    if (alpha <= 0.005) return;
+  /* ---- Scenic Sky, Mountains & Shimmering Pacific Ocean Backdrop ---- */
+  function drawCoastalBackdrop(ctx, W, H, horizonY, parallaxX, isRear, timeSec) {
+    const rb = rainBlend;
+    // 1. Sky gradient (Sunny California blue <-> Overcast rainy coastal sky)
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 4);
+    skyGrad.addColorStop(0, lerpRgb([58, 128, 212], [68, 86, 106], rb));
+    skyGrad.addColorStop(0.58, lerpRgb([118, 178, 232], [108, 124, 140], rb));
+    skyGrad.addColorStop(1, lerpRgb([196, 224, 242], [148, 160, 172], rb));
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, Math.max(1, horizonY + 3));
+
+    // 2. Warm coastal sun glow (fades during rain)
+    const sunDir = isRear ? 0.22 : 0.78;
+    const sunX = (((sunDir - parallaxX * 0.14) % 1.4) + 1.4) % 1.4 - 0.2;
+    if (rb < 0.92) {
+      const sx = sunX * W;
+      const sy = horizonY * 0.42;
+      const sunR = Math.max(18, H * 0.26);
+      const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, sunR);
+      sg.addColorStop(0, `rgba(255, 250, 224, ${0.88 * (1 - rb)})`);
+      sg.addColorStop(0.32, `rgba(255, 236, 185, ${0.34 * (1 - rb)})`);
+      sg.addColorStop(1, 'rgba(255, 236, 185, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sunR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3. Soft drifting cumulus clouds
+    ctx.fillStyle = lerpRgb([255, 255, 255], [176, 188, 200], rb);
+    ctx.globalAlpha = lerpNum(0.72, 0.52, rb);
+    for (let i = 0; i < skyClouds.length; i++) {
+      const c = skyClouds[i];
+      const u = (((c.u - parallaxX * 0.08 + timeSec * 0.002) % 1.3) + 1.3) % 1.3 - 0.15;
+      const cx = u * W;
+      const cy = c.v * horizonY;
+      const r = Math.max(6, H * 0.065 * c.s);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r * 2.3, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - r * 1.1, cy + r * 0.12, r * 1.3, r * 0.56, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + r * 1.15, cy + r * 0.14, r * 1.2, r * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 4. Shimmering Pacific Ocean (Right side in front view, Left side in rear view!)
+    const oceanBaseY = Math.floor(horizonY);
+    const oceanH = H - oceanBaseY;
+    const oceanGrad = ctx.createLinearGradient(0, oceanBaseY, 0, H);
+    oceanGrad.addColorStop(0, lerpRgb([46, 114, 168], [52, 74, 94], rb));
+    oceanGrad.addColorStop(0.45, lerpRgb([28, 92, 142], [40, 58, 76], rb));
+    oceanGrad.addColorStop(1, lerpRgb([22, 68, 110], [32, 46, 62], rb));
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(0, oceanBaseY, W, oceanH);
+
+    // Subtle ocean sunlit sparkles & white wave lines
+    const oceanSideL = isRear ? 0 : W * 0.44;
+    const oceanSideR = isRear ? W * 0.56 : W;
+    ctx.fillStyle = `rgba(235, 248, 255, ${lerpNum(0.36, 0.16, rb)})`;
+    for (let wIdx = 0; wIdx < 16; wIdx++) {
+      const f = (wIdx + 0.5) / 16;
+      const wy = oceanBaseY + Math.pow(f, 1.55) * (oceanH * 0.62);
+      const wx = oceanSideL + (((wIdx * 0.29 + Math.sin(timeSec * 1.4 + wIdx) * 0.03 - parallaxX * 0.18) % 1 + 1) % 1) * (oceanSideR - oceanSideL);
+      const ww = (8 + f * 26) * (W / 900);
+      ctx.fillRect(wx, wy, ww, Math.max(1, 0.8 + f * 1.3));
+    }
+
+    // Two tiny white sailboats near the ocean horizon
+    if (!isRear) {
+      for (let b = 0; b < 2; b++) {
+        const bu = 0.72 + b * 0.14 - parallaxX * 0.16 + Math.sin(timeSec * 0.25 + b) * 0.008;
+        const bx = (((bu % 1.2) + 1.2) % 1.2 - 0.1) * W;
+        const by = oceanBaseY + (b === 0 ? 5 : 10) * (H / 160);
+        if (bx > W * 0.48 && bx < W * 0.96) {
+          const bs = (b === 0 ? 5.5 : 8.0) * (H / 160);
+          ctx.fillStyle = 'rgba(255, 253, 248, 0.92)';
+          ctx.beginPath();
+          ctx.moveTo(bx, by - bs);
+          ctx.lineTo(bx + bs * 0.55, by);
+          ctx.lineTo(bx, by);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#31445a';
+          ctx.fillRect(bx - bs * 0.35, by, bs * 1.0, Math.max(1.2, bs * 0.22));
+        }
+      }
+    }
+
+    // 5. Distant Layered Big Sur Mountain Ridges (Left side in front view, Right side in rear view!)
+    const drawRidge = (shiftFactor, amp, color, sideBias) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY + 2);
+      const steps = 28;
+      for (let s = 0; s <= steps; s++) {
+        const u = s / steps;
+        const px = u * W;
+        const worldU = u + parallaxX * shiftFactor;
+        const hWave = (Math.sin(worldU * 7.2) * 0.5 + Math.sin(worldU * 14.5 + 1.4) * 0.3 + Math.cos(worldU * 23.0) * 0.2) * 0.5 + 0.5;
+        // Taper ridge down cleanly toward the ocean side
+        const mask = isRear
+          ? Math.max(0, Math.min(1, (u - (0.34 - sideBias)) * 2.2))
+          : Math.max(0, Math.min(1, ((0.66 + sideBias) - u) * 2.2));
+        const py = horizonY + 2 - hWave * amp * mask;
+        ctx.lineTo(px, py);
+      }
+      ctx.lineTo(W, horizonY + 2);
+      ctx.closePath();
+      ctx.fill();
+    };
+    drawRidge(0.18, horizonY * 0.85, lerpRgb([112, 144, 166], [88, 102, 116], rb), 0.1);
+    drawRidge(0.32, horizonY * 0.64, lerpRgb([78, 114, 96], [64, 82, 78], rb), 0.0);
+
+    // 6. Soaring coastal seagulls (sunny weather)
+    if (rb < 0.7 && !isRear) {
+      ctx.strokeStyle = `rgba(250, 252, 255, ${0.78 * (1 - rb)})`;
+      ctx.lineWidth = Math.max(1, W / 700);
+      for (let g = 0; g < seagulls.length; g++) {
+        const bd = seagulls[g];
+        const bx = (((bd.u + timeSec * bd.spd - parallaxX * 0.12) % 1.1) + 1.1) % 1.1 * W;
+        const by = bd.v * horizonY + Math.sin(timeSec * 2.2 + bd.phase) * 3;
+        const flap = Math.sin(timeSec * 5.8 + bd.phase) * 2.6;
+        const span = Math.max(3.5, W * 0.0065);
+        ctx.beginPath();
+        ctx.moveTo(bx - span, by - flap);
+        ctx.quadraticCurveTo(bx - span * 0.4, by - 2.2, bx, by);
+        ctx.quadraticCurveTo(bx + span * 0.4, by - 2.2, bx + span, by - flap);
+        ctx.stroke();
+      }
+    }
+  }
+
+  /* ---- Helper: Draw Filled Quad (Trapezoid) ---- */
+  function fillQuad(ctx, x1, y1, x2, y2, x3, y3, x4, y4, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.lineTo(x4, y4);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /* ---- 3D Roadside Prop Renderer (True Physical Meter Scaling!) ---- */
+  function drawRoadsideProp(ctx, prop, sx, sy, scale, W, H, fogAlpha) {
+    // True vertical meters-to-pixels conversion: CAM_H (1020) = ~1.35m eye height => 1m ≈ 750 world units
+    const meterPx = scale * H * 375;
+    if (meterPx < 1.2) return;
+    const m = meterPx * prop.scale;
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(pivotX + shiftX, pivotY);
-    ctx.scale(scale, scale);
-    ctx.translate(-pivotX, -pivotY);
-    ctx.drawImage(img, box.x, box.y, box.w, box.h);
+    ctx.globalAlpha = Math.max(0.1, 1 - fogAlpha * 0.72);
+
+    if (prop.type === 'cypress') {
+      // ~3.6m tall Monterey Cypress
+      const h = m * 3.4;
+      const trunkW = Math.max(1.4, h * 0.085);
+      const trunkH = h * 0.42;
+      ctx.fillStyle = 'rgba(18, 24, 18, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, h * 0.34, Math.max(1.2, h * 0.065), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4e3928';
+      ctx.fillRect(sx - trunkW * 0.5, sy - trunkH, trunkW, trunkH);
+      const tiers = [
+        { dx: 0, dy: -h * 0.50, rx: h * 0.38, ry: h * 0.19, col: '#224a30' },
+        { dx: -h * 0.15, dy: -h * 0.66, rx: h * 0.31, ry: h * 0.18, col: '#2d5d3b' },
+        { dx: h * 0.14, dy: -h * 0.62, rx: h * 0.28, ry: h * 0.16, col: '#275234' },
+        { dx: -h * 0.03, dy: -h * 0.82, rx: h * 0.26, ry: h * 0.14, col: '#3d744c' }
+      ];
+      for (let t = 0; t < tiers.length; t++) {
+        ctx.fillStyle = tiers[t].col;
+        ctx.beginPath();
+        ctx.ellipse(sx + tiers[t].dx, sy + tiers[t].dy, tiers[t].rx, tiers[t].ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (prop.type === 'pine') {
+      // ~4.0m tall Coastal Pine
+      const h = m * 3.8;
+      const trunkW = Math.max(1.2, h * 0.075);
+      ctx.fillStyle = '#483424';
+      ctx.fillRect(sx - trunkW * 0.5, sy - h * 0.26, trunkW, h * 0.26);
+      const cols = ['#1c412b', '#255336', '#316844'];
+      for (let t = 0; t < 3; t++) {
+        const yBot = sy - h * (0.22 + t * 0.24);
+        const yTop = sy - h * (0.60 + t * 0.22);
+        const halfW = h * (0.30 - t * 0.072);
+        ctx.fillStyle = cols[t];
+        ctx.beginPath();
+        ctx.moveTo(sx, yTop);
+        ctx.lineTo(sx - halfW, yBot);
+        ctx.lineTo(sx + halfW, yBot);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (prop.type === 'bush') {
+      // ~0.95m coastal sage & California poppy bush
+      const h = m * 1.15;
+      ctx.fillStyle = '#385c37';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy - h * 0.22, h * 0.56, h * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#507b45';
+      ctx.beginPath();
+      ctx.ellipse(sx - h * 0.15, sy - h * 0.30, h * 0.32, h * 0.20, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (h > 10) {
+        ctx.fillStyle = '#ffaa22';
+        const dot = Math.max(1.4, h * 0.08);
+        ctx.fillRect(sx - h * 0.18, sy - h * 0.34, dot, dot);
+        ctx.fillRect(sx + h * 0.12, sy - h * 0.24, dot, dot);
+      }
+    } else if (prop.type === 'rock') {
+      // ~1.05m faceted coastal sandstone boulder
+      const h = m * 1.25;
+      ctx.fillStyle = '#7e6c57';
+      ctx.beginPath();
+      ctx.moveTo(sx - h * 0.62, sy);
+      ctx.lineTo(sx - h * 0.42, sy - h * 0.54);
+      ctx.lineTo(sx + h * 0.05, sy - h * 0.68);
+      ctx.lineTo(sx + h * 0.48, sy - h * 0.40);
+      ctx.lineTo(sx + h * 0.58, sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#a08c73';
+      ctx.beginPath();
+      ctx.moveTo(sx - h * 0.42, sy - h * 0.54);
+      ctx.lineTo(sx + h * 0.05, sy - h * 0.68);
+      ctx.lineTo(sx + h * 0.15, sy - h * 0.22);
+      ctx.lineTo(sx - h * 0.25, sy - h * 0.18);
+      ctx.closePath();
+      ctx.fill();
+    } else if (prop.type === 'milepost') {
+      // ~0.78m slim white reflective coastal milepost
+      const ph = m * 0.85;
+      const pw = Math.max(1.4, ph * 0.16);
+      ctx.fillStyle = '#eceae4';
+      ctx.fillRect(sx - pw * 0.5, sy - ph, pw, ph);
+      ctx.fillStyle = '#ff8c1a';
+      ctx.fillRect(sx - pw * 0.5, sy - ph * 0.82, pw, Math.max(1.2, ph * 0.22));
+    } else if (prop.type === 'chevron_r' || prop.type === 'chevron_l') {
+      // ~1.5m yellow-black curve chevron warning sign
+      const h = m * 1.55;
+      const postW = Math.max(1.1, h * 0.055);
+      const signW = h * 0.34;
+      const signH = h * 0.40;
+      ctx.fillStyle = '#5a5f66';
+      ctx.fillRect(sx - postW * 0.5, sy - h * 0.62, postW, h * 0.62);
+      ctx.fillStyle = '#f5c018';
+      ctx.fillRect(sx - signW * 0.5, sy - h * 0.96, signW, signH);
+      ctx.strokeStyle = '#181818';
+      ctx.lineWidth = Math.max(1.1, signW * 0.16);
+      const dir = prop.type === 'chevron_r' ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(sx - dir * signW * 0.2, sy - h * 0.88);
+      ctx.lineTo(sx + dir * signW * 0.22, sy - h * 0.76);
+      ctx.lineTo(sx - dir * signW * 0.2, sy - h * 0.64);
+      ctx.stroke();
+    } else if (prop.type === 'sign_50') {
+      // ~1.8m round 50 speed limit sign
+      const h = m * 1.85;
+      const postW = Math.max(1.2, h * 0.05);
+      const r = h * 0.22;
+      ctx.fillStyle = '#686d75';
+      ctx.fillRect(sx - postW * 0.5, sy - h * 0.72, postW, h * 0.72);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(sx, sy - h * 0.80, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d92b2b';
+      ctx.lineWidth = Math.max(1.2, r * 0.22);
+      ctx.stroke();
+      if (r > 4.5) {
+        ctx.fillStyle = '#16181c';
+        ctx.font = `900 ${Math.round(r * 1.08)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('50', sx, sy - h * 0.79);
+      }
+    } else if (prop.type === 'sign_hwy') {
+      // ~1.9m green Highway 1 scenic sign
+      const h = m * 1.9;
+      const postW = Math.max(1.1, h * 0.045);
+      const bw = h * 0.64;
+      const bh = h * 0.32;
+      ctx.fillStyle = '#62676f';
+      ctx.fillRect(sx - bw * 0.34, sy - h * 0.65, postW, h * 0.65);
+      ctx.fillRect(sx + bw * 0.34 - postW, sy - h * 0.65, postW, h * 0.65);
+      ctx.fillStyle = '#146b42';
+      ctx.fillRect(sx - bw * 0.5, sy - h * 0.94, bw, bh);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(0.8, h * 0.02);
+      ctx.strokeRect(sx - bw * 0.46, sy - h * 0.90, bw * 0.92, bh * 0.8);
+      if (bh > 7) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `800 ${Math.max(5.5, Math.round(bh * 0.48))}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('HWY 1', sx, sy - h * 0.78);
+      }
+    } else if (prop.type === 'lighthouse') {
+      // ~5.5m iconic red-and-white coastal lighthouse on rocky ocean headland
+      const lh = m * 5.2;
+      const lw = lh * 0.24;
+      // Rocky headland island + subtle surf foam
+      ctx.fillStyle = 'rgba(230, 246, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy + lh * 0.04, lw * 2.1, Math.max(1.5, lh * 0.065), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#6c5c4a';
+      ctx.beginPath();
+      ctx.moveTo(sx - lw * 1.85, sy + lh * 0.03);
+      ctx.lineTo(sx - lw * 1.15, sy - lh * 0.12);
+      ctx.lineTo(sx + lw * 0.95, sy - lh * 0.14);
+      ctx.lineTo(sx + lw * 1.75, sy + lh * 0.03);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#476b43';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy - lh * 0.09, lw * 1.05, Math.max(1.2, lh * 0.06), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f8f6f0';
+      ctx.beginPath();
+      ctx.moveTo(sx - lw * 0.55, sy - lh * 0.06);
+      ctx.lineTo(sx - lw * 0.34, sy - lh * 0.82);
+      ctx.lineTo(sx + lw * 0.34, sy - lh * 0.82);
+      ctx.lineTo(sx + lw * 0.55, sy - lh * 0.06);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#d6332c';
+      ctx.fillRect(sx - lw * 0.44, sy - lh * 0.56, lw * 0.88, lh * 0.16);
+      ctx.fillRect(sx - lw * 0.50, sy - lh * 0.26, lw * 1.0, lh * 0.16);
+      ctx.fillStyle = '#22262c';
+      ctx.fillRect(sx - lw * 0.4, sy - lh * 0.86, lw * 0.8, lh * 0.06);
+      ctx.fillStyle = '#ffea94';
+      ctx.fillRect(sx - lw * 0.28, sy - lh * 0.95, lw * 0.56, lh * 0.09);
+      ctx.fillStyle = '#c92a24';
+      ctx.beginPath();
+      ctx.moveTo(sx - lw * 0.36, sy - lh * 0.95);
+      ctx.lineTo(sx, sy - lh * 1.08);
+      ctx.lineTo(sx + lw * 0.36, sy - lh * 0.95);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
+  /* ---- 3D Oncoming / Passing Scenic Car Renderer (True Lane Proportions!) ---- */
+  function draw3DCar(ctx, car, sx, sy, scale, laneHalfW, H, isRear, fogAlpha) {
+    // True real-world car proportions: car width ≈ 54% of one highway lane (~1.9m in 3.5m lane)
+    const carW = laneHalfW * 0.56;
+    if (carW < 3.5) return;
+    const meterPx = scale * H * 375;
+    const carH = Math.min(carW * 0.82, meterPx * (car.style === 'van' ? 1.72 : car.style === 'suv' ? 1.56 : 1.32));
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.14, 1 - fogAlpha * 0.62);
+
+    // Asphalt contact shadow
+    ctx.fillStyle = 'rgba(10, 14, 18, 0.52)';
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + carH * 0.03, carW * 0.54, Math.max(1.4, carH * 0.12), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Left & Right Tires
+    const tw = carW * 0.16;
+    const th = carH * 0.25;
+    ctx.fillStyle = '#15171b';
+    ctx.fillRect(sx - carW * 0.44, sy - th * 0.88, tw, th);
+    ctx.fillRect(sx + carW * 0.44 - tw, sy - th * 0.88, tw, th);
+
+    // Lower painted body
+    const bodyY = sy - carH * 0.58;
+    const bodyH = carH * 0.44;
+    ctx.fillStyle = car.body;
+    ctx.beginPath();
+    ctx.roundRect(sx - carW * 0.48, bodyY, carW * 0.96, bodyH, Math.max(1.5, carW * 0.1));
+    ctx.fill();
+
+    // Cabin / Greenhouse roof
+    const cabW = carW * (car.style === 'van' ? 0.84 : 0.72);
+    const cabH = carH * 0.42;
+    const cabY = bodyY - cabH * 0.82;
+    ctx.fillStyle = car.roof;
+    ctx.beginPath();
+    ctx.roundRect(sx - cabW * 0.5, cabY, cabW, cabH, Math.max(1.5, carW * 0.14));
+    ctx.fill();
+
+    // Windshield / Rear window glass with subtle sky reflection
+    ctx.fillStyle = '#1d2d3e';
+    ctx.beginPath();
+    ctx.roundRect(sx - cabW * 0.41, cabY + cabH * 0.16, cabW * 0.82, cabH * 0.62, Math.max(1, carW * 0.08));
+    ctx.fill();
+    ctx.fillStyle = 'rgba(190, 224, 250, 0.26)';
+    ctx.fillRect(sx - cabW * 0.34, cabY + cabH * 0.22, cabW * 0.22, cabH * 0.45);
+
+    // Front headlights (in front view) OR Red taillights (when seen from rear camera!)
+    const lampR = Math.max(1.3, carW * 0.075);
+    const lampY = bodyY + bodyH * 0.42;
+    if (!isRear) {
+      ctx.fillStyle = '#fff5cc';
+      ctx.beginPath();
+      ctx.arc(sx - carW * 0.34, lampY, lampR, 0, Math.PI * 2);
+      ctx.arc(sx + carW * 0.34, lampY, lampR, 0, Math.PI * 2);
+      ctx.fill();
+      if (rainBlend > 0.25) {
+        ctx.fillStyle = `rgba(255, 240, 175, ${0.34 * rainBlend})`;
+        ctx.beginPath();
+        ctx.arc(sx - carW * 0.34, lampY, lampR * 2.4, 0, Math.PI * 2);
+        ctx.arc(sx + carW * 0.34, lampY, lampR * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#1e2024';
+      ctx.fillRect(sx - carW * 0.16, bodyY + bodyH * 0.36, carW * 0.32, bodyH * 0.32);
+    } else {
+      ctx.fillStyle = '#ff3b30';
+      ctx.fillRect(sx - carW * 0.42, lampY - lampR * 0.6, lampR * 1.9, lampR * 1.1);
+      ctx.fillRect(sx + carW * 0.42 - lampR * 1.9, lampY - lampR * 0.6, lampR * 1.9, lampR * 1.1);
+    }
+
+    ctx.fillStyle = '#262930';
+    ctx.fillRect(sx - carW * 0.46, sy - carH * 0.19, carW * 0.92, Math.max(1.3, carH * 0.1));
+    ctx.restore();
+  }
+
+  /* ---- Core True-3D Perspective Road Renderer (Shared by Front Windshield & Rear Camera!) ---- */
+  function render3DRoadScene(ctx, W, H, opts) {
+    const isRear = !!opts.isRear;
+    const baseHorizonY = H * (isRear ? 0.34 : 0.235);
+    const dir = isRear ? -1 : 1;
+    const timeSec = performance.now() * 0.001;
+    const rb = rainBlend;
+
+    // Normalize camera worldZ inside loop
+    const camWorldZ = ((worldZ % TRACK_LEN) + TRACK_LEN) % TRACK_LEN;
+    const baseIdx = Math.floor(camWorldZ / SEG_LEN) % TRACK_SEGS;
+    const basePct = (camWorldZ % SEG_LEN) / SEG_LEN;
+    const baseSeg = trackSegments[baseIdx];
+    const nextSeg = trackSegments[(baseIdx + 1) % TRACK_SEGS];
+    const playerY = lerpNum(baseSeg.y, nextSeg.y, basePct);
+
+    // Subtle pitch offset from local hill slope
+    const slope = (nextSeg.y - baseSeg.y) / SEG_LEN;
+    const horizonY = baseHorizonY + (isRear ? -slope : slope) * H * 0.045;
+    const camX = (isRear ? -playerX : playerX) * (ROAD_W * 0.5);
+    const camY = playerY + (isRear ? CAM_H * 0.72 : CAM_H);
+
+    // 1. Draw Sky, Clouds, Distant Big Sur Mountains, Pacific Ocean & Sailboats
+    drawCoastalBackdrop(ctx, W, H, horizonY, isRear ? -skyOffset : skyOffset, isRear, timeSec);
+
+    // 2. Project visible road segments forward (or backward for rear camera!)
+    const drawCount = isRear ? 52 : DRAW_SEGS;
+    const projected = [];
+    let xAcc = 0;
+    let dx = (isRear ? baseSeg.curve : -baseSeg.curve) * (isRear ? (1 - basePct) : basePct);
+    let maxY = H + 20;
+
+    for (let n = 0; n < drawCount; n++) {
+      const segIdx = ((baseIdx + dir * n) % TRACK_SEGS + TRACK_SEGS) % TRACK_SEGS;
+      const seg = trackSegments[segIdx];
+      const z1 = (n === 0 ? 0.15 : n - (isRear ? (1 - basePct) : basePct)) * SEG_LEN;
+      const z2 = (n + 1 - (isRear ? (1 - basePct) : basePct)) * SEG_LEN;
+
+      const dz1 = Math.max(90, z1);
+      const dz2 = Math.max(120, z2);
+
+      const x1World = xAcc;
+      xAcc += dx;
+      dx += (isRear ? -seg.curve : seg.curve);
+      const x2World = xAcc;
+
+      const s1 = CAM_D / dz1;
+      const s2 = CAM_D / dz2;
+
+      const y1World = isRear ? seg.y2 : seg.y;
+      const y2World = isRear ? seg.y : seg.y2;
+
+      const sx1 = W * 0.5 + s1 * (x1World - camX) * (W * 0.5);
+      const sy1 = horizonY - s1 * (y1World - camY) * (H * 0.5);
+      const sw1 = s1 * (ROAD_W * 0.5) * (W * 0.5);
+
+      const sx2 = W * 0.5 + s2 * (x2World - camX) * (W * 0.5);
+      const sy2 = horizonY - s2 * (y2World - camY) * (H * 0.5);
+      const sw2 = s2 * (ROAD_W * 0.5) * (W * 0.5);
+
+      const clipY = maxY;
+      const visible = sy2 < maxY && sy1 > horizonY - 4;
+      if (sy2 < maxY) maxY = sy2;
+
+      projected.push({
+        seg,
+        segIdx,
+        n,
+        dz1,
+        s1,
+        s2,
+        sx1,
+        sy1,
+        sw1,
+        sx2,
+        sy2,
+        sw2,
+        clipY,
+        visible
+      });
+    }
+
+    // 3. Draw road segments back-to-front (far horizon -> near hood/bumper)
+    for (let k = projected.length - 1; k >= 0; k--) {
+      const p = projected[k];
+      if (!p.visible) continue;
+      const { seg, sx1, sy1, sw1, sx2, sy2, sw2, n, dz1 } = p;
+      const alt = seg.band === 1;
+      const fog = Math.min(1, Math.pow(n / drawCount, 1.7));
+
+      // A. Left & Right Coastal Terrain Slopes (Mountain bluff vs Ocean cliff)
+      const grassLeft = alt
+        ? lerpRgb([86, 108, 68], [58, 74, 54], rb)
+        : lerpRgb([74, 96, 60], [50, 64, 48], rb);
+      const cliffRight = alt
+        ? lerpRgb([118, 106, 82], [78, 76, 68], rb)
+        : lerpRgb([106, 94, 72], [70, 68, 62], rb);
+
+      if (!isRear) {
+        fillQuad(ctx, 0, sy1, sx1 - sw1, sy1, sx2 - sw2, sy2, 0, sy2, grassLeft);
+        fillQuad(ctx, sx1 + sw1, sy1, sx1 + sw1 * 1.52, sy1, sx2 + sw2 * 1.52, sy2, sx2 + sw2, sy2, cliffRight);
+        fillQuad(
+          ctx,
+          sx1 + sw1 * 1.52, sy1, sx1 + sw1 * 1.66, sy1,
+          sx2 + sw2 * 1.66, sy2, sx2 + sw2 * 1.52, sy2,
+          `rgba(225, 244, 255, ${0.42 * (1 - fog)})`
+        );
+      } else {
+        fillQuad(ctx, sx1 - sw1 * 1.52, sy1, sx1 - sw1, sy1, sx2 - sw2, sy2, sx2 - sw2 * 1.52, sy2, cliffRight);
+        fillQuad(ctx, sx1 + sw1, sy1, W, sy1, W, sy2, sx2 + sw2, sy2, grassLeft);
+      }
+
+      // B. Gravel Road Shoulders
+      const shCol = alt
+        ? lerpRgb([144, 132, 110], [92, 90, 84], rb)
+        : lerpRgb([130, 118, 98], [82, 82, 78], rb);
+      fillQuad(ctx, sx1 - sw1 * 1.18, sy1, sx1 - sw1, sy1, sx2 - sw2, sy2, sx2 - sw2 * 1.18, sy2, shCol);
+      fillQuad(ctx, sx1 + sw1, sy1, sx1 + sw1 * 1.18, sy1, sx2 + sw2 * 1.18, sy2, sx2 + sw2, sy2, shCol);
+
+      // C. Weathered Coastal Asphalt Surface (turns glossy dark wet slate when raining!)
+      const roadCol = alt
+        ? lerpRgb([82, 86, 94], [52, 60, 72], rb)
+        : lerpRgb([72, 76, 84], [46, 54, 65], rb);
+      fillQuad(ctx, sx1 - sw1, sy1, sx1 + sw1, sy1, sx2 + sw2, sy2, sx2 - sw2, sy2, roadCol);
+
+      // Subtle darker tire-track wear strips in both lanes
+      const trackCol = rb > 0.35 ? 'rgba(180, 210, 240, 0.08)' : 'rgba(20, 24, 30, 0.13)';
+      fillQuad(ctx, sx1 + sw1 * 0.24, sy1, sx1 + sw1 * 0.72, sy1, sx2 + sw2 * 0.72, sy2, sx2 + sw2 * 0.24, sy2, trackCol);
+      fillQuad(ctx, sx1 - sw1 * 0.72, sy1, sx1 - sw1 * 0.24, sy1, sx2 - sw2 * 0.24, sy2, sx2 - sw2 * 0.72, sy2, trackCol);
+
+      // D. Crisp White Edge Shoulder Lines
+      const edgeW1 = Math.max(0.7, sw1 * 0.032);
+      const edgeW2 = Math.max(0.5, sw2 * 0.032);
+      const whiteCol = `rgba(244, 246, 248, ${0.88 * (1 - fog * 0.6)})`;
+      fillQuad(ctx, sx1 - sw1 * 0.94, sy1, sx1 - sw1 * 0.94 + edgeW1, sy1, sx2 - sw2 * 0.94 + edgeW2, sy2, sx2 - sw2 * 0.94, sy2, whiteCol);
+      fillQuad(ctx, sx1 + sw1 * 0.94 - edgeW1, sy1, sx1 + sw1 * 0.94, sy1, sx2 + sw2 * 0.94, sy2, sx2 + sw2 * 0.94 - edgeW2, sy2, whiteCol);
+
+      // E. Iconic California Highway 1 Double Yellow Centerlines
+      const yGap1 = sw1 * 0.024;
+      const yGap2 = sw2 * 0.024;
+      const yW1 = Math.max(0.7, sw1 * 0.026);
+      const yW2 = Math.max(0.5, sw2 * 0.026);
+      const yelCol = `rgba(248, 194, 46, ${0.94 * (1 - fog * 0.55)})`;
+      fillQuad(ctx, sx1 - yGap1 - yW1, sy1, sx1 - yGap1, sy1, sx2 - yGap2, sy2, sx2 - yGap2 - yW2, sy2, yelCol);
+      fillQuad(ctx, sx1 + yGap1, sy1, sx1 + yGap1 + yW1, sy1, sx2 + yGap2 + yW2, sy2, sx2 + yGap2, sy2, yelCol);
+
+      // Reflective yellow cat's-eye stud between double lines every 2 segments
+      if (alt && sw1 > 16) {
+        ctx.fillStyle = `rgba(255, 232, 130, ${0.85 * (1 - fog)})`;
+        ctx.beginPath();
+        ctx.arc((sx1 + sx2) * 0.5, (sy1 + sy2) * 0.5, Math.max(0.9, sw1 * 0.012), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // F. Continuous 3D Steel W-Beam Highway Guardrail along the Ocean Side (True 0.85m physical height!)
+      const grSide = isRear ? -1 : 1;
+      const gx1 = sx1 + grSide * sw1 * 1.10;
+      const gx2 = sx2 + grSide * sw2 * 1.10;
+      const m1 = p.s1 * H * 375;
+      const m2 = p.s2 * H * 375;
+      const railH1 = m1 * 0.72;
+      const railH2 = m2 * 0.72;
+      const postH1 = m1 * 0.84;
+      if (sw1 > 6 && dz1 > 220) {
+        const pw = Math.max(1.0, m1 * 0.10);
+        ctx.fillStyle = '#4e545c';
+        ctx.fillRect(gx1 - pw * 0.5, sy1 - postH1, pw, postH1);
+        const beamCol = alt ? '#cfd6de' : '#b8c0ca';
+        fillQuad(ctx, gx1, sy1 - railH1, gx1, sy1 - railH1 * 0.52, gx2, sy2 - railH2 * 0.52, gx2, sy2 - railH2, beamCol);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.48 * (1 - fog)})`;
+        ctx.lineWidth = Math.max(0.6, m1 * 0.03);
+        ctx.beginPath();
+        ctx.moveTo(gx1, sy1 - railH1);
+        ctx.lineTo(gx2, sy2 - railH2);
+        ctx.stroke();
+      }
+
+      // G. Draw Roadside Props strictly ahead of the hood/bumper (dz1 >= 680 in front, >= 380 in rear)
+      const minPropDz = isRear ? 380 : 680;
+      if (seg.props.length > 0 && dz1 >= minPropDz) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, Math.max(0, p.clipY));
+        ctx.clip();
+        for (let pi = 0; pi < seg.props.length; pi++) {
+          const prop = seg.props[pi];
+          const off = isRear ? -prop.offset : prop.offset;
+          const propX = sx1 + sw1 * off;
+          drawRoadsideProp(ctx, prop, propX, sy1, p.s1, W, H, fog);
+        }
+        ctx.restore();
+      }
+
+      // H. Draw Friendly Oncoming Traffic Cars ahead of the hood/bumper
+      if (dz1 >= minPropDz) {
+        for (let ci = 0; ci < trafficCars.length; ci++) {
+          const car = trafficCars[ci];
+          const carSegIdx = Math.floor((((car.z % TRACK_LEN) + TRACK_LEN) % TRACK_LEN) / SEG_LEN) % TRACK_SEGS;
+          if (carSegIdx === p.segIdx) {
+            const carPct = ((((car.z % TRACK_LEN) + TRACK_LEN) % TRACK_LEN) % SEG_LEN) / SEG_LEN;
+            const tLerp = isRear ? (1 - carPct) : carPct;
+            const cx = lerpNum(sx1, sx2, tLerp) + lerpNum(sw1, sw2, tLerp) * (isRear ? -car.offset : car.offset);
+            const cy = lerpNum(sy1, sy2, tLerp);
+            const cs = lerpNum(p.s1, p.s2, tLerp);
+            const csw = lerpNum(sw1, sw2, tLerp);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, W, Math.max(0, p.clipY));
+            ctx.clip();
+            draw3DCar(ctx, car, cx, cy, cs, csw, H, isRear, fog);
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    // 4. Subtle distant atmospheric mist right along the horizon line for photorealistic depth
+    const mistGrad = ctx.createLinearGradient(0, horizonY - 8, 0, horizonY + 14);
+    mistGrad.addColorStop(0, 'rgba(205, 224, 240, 0)');
+    mistGrad.addColorStop(0.45, `rgba(${rb > 0.5 ? '145,160,175' : '212,230,244'}, ${lerpNum(0.32, 0.42, rb)})`);
+    mistGrad.addColorStop(1, 'rgba(205, 224, 240, 0)');
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, horizonY - 8, W, 22);
+  }
+
   function drawInfiniteRoad() {
-    const cruiseTarget = 68;
+    const now = performance.now();
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) * 0.001));
+    lastFrameTime = now;
+
+    // Pleasant realistic cruising speed (D: 50 km/h, R: -16 km/h) so every passing tree, line & car feels super crisp!
     const targetSpeed = (state.engineOn && state.gear === 'D')
-      ? cruiseTarget
+      ? 50
       : (state.engineOn && state.gear === 'R')
-        ? -14
+        ? -16
         : 0;
 
-    roadSpeed += (targetSpeed - roadSpeed) * (targetSpeed === 0 ? 0.085 : 0.048);
-    if (Math.abs(roadSpeed) < 0.2 && targetSpeed === 0) roadSpeed = 0;
+    const accelRate = targetSpeed === 0 ? 3.2 : 1.65;
+    roadSpeed += (targetSpeed - roadSpeed) * Math.min(1, dt * accelRate);
+    if (Math.abs(roadSpeed) < 0.15 && targetSpeed === 0) roadSpeed = 0;
+
+    // Smooth weather blend (sunny <-> rainy overcast)
+    rainBlend += ((state.rainOn ? 1 : 0) - rainBlend) * Math.min(1, dt * 2.2);
+
+    // Advance true 3D highway position (40 world units = 1 meter -> 50 km/h = 13.89 m/s = 555.6 units/sec)
+    const metersPerSec = roadSpeed / 3.6;
+    const dz = metersPerSec * 40 * dt;
+    worldZ = ((worldZ + dz) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
+
+    // Advance friendly oncoming traffic along the coastal loop
+    for (let i = 0; i < trafficCars.length; i++) {
+      const car = trafficCars[i];
+      car.z = ((car.z + (car.speed / 3.6) * 40 * dt) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
+    }
+
+    // Real steering physics + gentle curve centrifugal feedback
+    smoothedSteer += (state.steerAngle - smoothedSteer) * Math.min(1, dt * 9);
+    const curSegIdx = Math.floor(worldZ / SEG_LEN) % TRACK_SEGS;
+    const curCurve = trackSegments[curSegIdx].curve;
+    const speedFracMove = roadSpeed / 50;
+
+    if (Math.abs(roadSpeed) > 0.5) {
+      playerX += (smoothedSteer / 45) * 1.15 * Math.abs(speedFracMove) * dt * (roadSpeed >= 0 ? 1 : -0.7);
+      playerX -= curCurve * 0.045 * speedFracMove * dt;
+      if (Math.abs(state.steerAngle) < 2) {
+        playerX += (0.44 - playerX) * Math.min(1, dt * 0.85);
+      }
+      playerX = Math.max(-0.74, Math.min(0.84, playerX));
+      skyOffset += curCurve * 0.0024 * (dz / SEG_LEN);
+    }
 
     updateEngineHumAudio();
 
+    // Update live speedometer, tachometer & digital LCDs
     const kmh = Math.round(Math.abs(roadSpeed));
     const tachSpdEl = document.getElementById('tach-speed-lcd');
     if (tachSpdEl) tachSpdEl.innerHTML = `${kmh} <small>km/h</small>`;
@@ -996,6 +1766,20 @@
       needleGrp.setAttribute('transform', `rotate(${needleDeg.toFixed(2)} 100 100)`);
     }
 
+    // Realistic dynamic RPM needle (simulates gentle 1st -> 2nd -> 3rd gear upshifts while accelerating!)
+    const rpmNeedle = document.getElementById('needle-rpm');
+    if (rpmNeedle && state.engineOn) {
+      let rpmDeg = -84;
+      if (state.gear === 'D') {
+        const s = Math.abs(roadSpeed);
+        const gearBand = s < 18 ? (s / 18) : s < 35 ? ((s - 18) / 17) : ((s - 35) / 22);
+        rpmDeg = -76 + Math.min(1, gearBand) * 66 + Math.sin(now * 0.008) * 1.4;
+      } else if (state.gear === 'R') {
+        rpmDeg = -76 + (Math.abs(roadSpeed) / 18) * 32;
+      }
+      rpmNeedle.style.transform = `rotate(${rpmDeg.toFixed(1)}deg)`;
+    }
+
     const homeGearEl = document.getElementById('home-gear');
     if (homeGearEl) {
       homeGearEl.textContent = kmh > 0 ? `${state.gear} · ${kmh} km/h` : `${state.gear} 檔`;
@@ -1007,153 +1791,19 @@
       }
     }
 
-    const wsImg = document.getElementById('windshield-img');
-    const moveAmt = Math.min(1, Math.abs(roadSpeed) / 50);
-
-    if (wsImg) {
-      const bump = state.sportMode ? 1.25 : 0.85;
-      const bobY = moveAmt * Math.sin(roadDist * 1.2) * bump;
-      const swayX = moveAmt * Math.sin(roadDist * 0.42) * 1.1;
-      const zoom = 1 + moveAmt * 0.012;
-      wsImg.style.transform = `scale(${zoom}) translate(${swayX.toFixed(2)}px, ${bobY.toFixed(2)}px) rotate(${(state.steerAngle * 0.03).toFixed(2)}deg)`;
+    // Subtle suspension bob & steering lean on the photorealistic MINI Pepper White hood overlay!
+    const hoodImg = document.getElementById('windshield-img');
+    const moveAmt = Math.min(1, Math.abs(roadSpeed) / 45);
+    if (hoodImg) {
+      const bobY = moveAmt * Math.sin(worldZ * 0.012) * 1.1;
+      const swayX = -smoothedSteer * 0.09 + moveAmt * Math.sin(worldZ * 0.004) * 0.7;
+      hoodImg.style.transform = `translate(${swayX.toFixed(2)}px, ${bobY.toFixed(2)}px) rotate(${(smoothedSteer * 0.028).toFixed(2)}deg)`;
     }
 
-    rctx.clearRect(0, 0, cw, ch);
-    const sceneAlpha = Math.min(1, Math.abs(roadSpeed) / 7);
-    if (sceneAlpha <= 0.01 || !wsImg || !wsImg.complete || !wsImg.naturalWidth) {
-      roadCanvas.style.zIndex = '1';
-      return;
+    if (cw > 10 && ch > 10) {
+      rctx.clearRect(0, 0, cw, ch);
+      render3DRoadScene(rctx, cw, ch, { isRear: false });
     }
-    roadCanvas.style.zIndex = '2';
-
-    roadDist += roadSpeed * 0.048;
-    zoomPhase += roadSpeed * 0.00019;
-    smoothedSteer += (state.steerAngle - smoothedSteer) * 0.1;
-
-    const u = ((zoomPhase % 1) + 1) % 1;
-    const smooth = u * u * (3 - 2 * u);
-    const pBack = 0.5 + u * 0.5;
-    const pFront = u * 0.5;
-    const scaleBack = Math.pow(1.62, pBack);
-    const scaleFront = Math.pow(1.62, pFront);
-
-    const steerShift = -smoothedSteer * cw * 0.0012;
-    const baseBox = getImgDrawBox(cw, ch);
-    const [vpImgX] = imgToCanvas(0.495, 0.340);
-    const pivotX = vpImgX;
-    const pivotY = 0;
-
-    rctx.save();
-    const [, hoodCenterY] = imgToCanvas(0.50, 0.634);
-    const [hlDomeX, hlDomeY] = imgToCanvas(0.35, 0.674);
-    const [hlFendX, hlFendY] = imgToCanvas(0.24, 0.676);
-    const [hlOutX, hlOutY] = imgToCanvas(0.0, 0.875);
-    const [hrDomeX, hrDomeY] = imgToCanvas(0.65, 0.674);
-    const [hrFendX, hrFendY] = imgToCanvas(0.76, 0.676);
-    const [hrOutX, hrOutY] = imgToCanvas(1.0, 0.880);
-
-    rctx.beginPath();
-    rctx.moveTo(0, 0);
-    rctx.lineTo(cw, 0);
-    rctx.lineTo(cw, hrOutY);
-    rctx.quadraticCurveTo(cw * 0.89, hrFendY + (hrOutY - hrFendY) * 0.25, hrFendX, hrFendY);
-    rctx.quadraticCurveTo(cw * 0.70, hrDomeY - 2, hrDomeX, hrDomeY);
-    rctx.quadraticCurveTo(cw * 0.58, hoodCenterY, cw * 0.50, hoodCenterY);
-    rctx.quadraticCurveTo(cw * 0.42, hoodCenterY, hlDomeX, hlDomeY);
-    rctx.quadraticCurveTo(cw * 0.30, hlDomeY - 2, hlFendX, hlFendY);
-    rctx.quadraticCurveTo(cw * 0.11, hlFendY + (hlOutY - hlFendY) * 0.25, hlOutX, hlOutY);
-    rctx.closePath();
-    rctx.clip();
-
-    rctx.globalAlpha = sceneAlpha;
-    const camBounceY = -moveAmt * Math.sin(roadDist * 1.2) * 1.0;
-
-    rctx.save();
-    rctx.translate(0, camBounceY);
-    const panBack = steerShift * pBack;
-    const panFront = steerShift * pFront;
-    drawZoomedPhotoLayer(rctx, wsImg, baseBox, pivotX, pivotY, Math.max(1.04, scaleBack), panBack, 1.0);
-    drawZoomedPhotoLayer(rctx, wsImg, baseBox, pivotX, pivotY, Math.max(1.04, scaleFront), panFront, smooth);
-    rctx.restore();
-
-    if (state.rainOn) {
-      rctx.fillStyle = 'rgba(20, 36, 52, 0.18)';
-      rctx.fillRect(0, 0, cw, ch);
-    }
-
-    const roadShift = ((roadDist * 0.085) % 1 + 1) % 1;
-    const vpX = pivotX + steerShift * 0.4;
-    const laneBotY = ch * 0.96;
-
-    for (let s = 0; s < 3; s++) {
-      const t = (roadShift + s / 3) % 1;
-      const p = Math.pow(t, 2.25);
-      const sy = p * laneBotY;
-      const sh = 6 + p * 28;
-      const grad = rctx.createLinearGradient(0, sy - sh, 0, sy + sh);
-      grad.addColorStop(0, 'rgba(12, 18, 24, 0)');
-      grad.addColorStop(0.5, `rgba(12, 18, 24, ${0.12 * sceneAlpha * Math.min(1, p * 2)})`);
-      grad.addColorStop(1, 'rgba(12, 18, 24, 0)');
-      rctx.fillStyle = grad;
-      rctx.fillRect(0, sy - sh, cw, sh * 2);
-    }
-
-    const numMarks = 10;
-    for (let i = 0; i < numMarks; i++) {
-      const t = (((roadDist * 0.14 + i / numMarks) % 1) + 1) % 1;
-      const p = Math.pow(t, 2.35);
-      if (p < 0.05) continue;
-      const pNext = Math.pow(Math.min(1, t + 0.025), 2.35);
-      const y = p * laneBotY;
-      const yN = pNext * laneBotY;
-      const alpha = sceneAlpha * Math.min(1, p * 2.2) * (1 - Math.max(0, (p - 0.85) / 0.15));
-
-      const yelX = vpX + (cw * 0.255 - vpX) * p;
-      const rEdgeX = vpX + (cw * 0.715 - vpX) * p;
-      const rEdgeXN = vpX + (cw * 0.715 - vpX) * pNext;
-      const lEdgeX = vpX + (cw * -0.04 - vpX) * p;
-      const lEdgeXN = vpX + (cw * -0.04 - vpX) * pNext;
-
-      rctx.fillStyle = `rgba(255, 214, 92, ${0.72 * alpha})`;
-      rctx.beginPath();
-      rctx.arc(yelX, y, 0.9 + p * 2.8, 0, Math.PI * 2);
-      rctx.fill();
-
-      rctx.strokeStyle = `rgba(255, 255, 255, ${0.42 * alpha})`;
-      rctx.lineWidth = 0.8 + p * 2.4;
-      rctx.beginPath();
-      rctx.moveTo(rEdgeX, y);
-      rctx.lineTo(rEdgeXN, yN);
-      rctx.moveTo(lEdgeX, y);
-      rctx.lineTo(lEdgeXN, yN);
-      rctx.stroke();
-    }
-
-    if (roadSpeed > 42) {
-      const sAlpha = Math.min(0.26, (roadSpeed - 42) / 100);
-      rctx.strokeStyle = `rgba(255, 255, 255, ${sAlpha})`;
-      rctx.lineWidth = 1.3;
-      for (let k = 0; k < 6; k++) {
-        const t = (k / 6 + roadDist * 0.09) % 1;
-        const side = k % 2 === 0 ? -1 : 1;
-        const sy = ch * (0.14 + t * 0.7);
-        const sx = side < 0 ? cw * (0.02 + t * 0.04) : cw * (0.98 - t * 0.04);
-        rctx.beginPath();
-        rctx.moveTo(sx, sy);
-        rctx.lineTo(sx - side * (16 + t * 24), sy - 2 - t * 4);
-        rctx.stroke();
-      }
-    }
-
-    if (roadSpeed < -1) {
-      const revGrad = rctx.createLinearGradient(0, ch * 0.5, 0, ch);
-      revGrad.addColorStop(0, 'rgba(200, 235, 255, 0)');
-      revGrad.addColorStop(1, `rgba(210, 240, 255, ${0.14 * sceneAlpha})`);
-      rctx.fillStyle = revGrad;
-      rctx.fillRect(0, ch * 0.5, cw, ch * 0.5);
-    }
-
-    rctx.restore();
   }
 
   function drawRearCamera() {
@@ -1166,57 +1816,34 @@
     const labelEl = document.getElementById('cam-label');
     if (labelEl) {
       if (state.engineOn && state.gear === 'R') {
-        labelEl.textContent = `倒車顯影 · R 檔 (${Math.round(Math.abs(roadSpeed))} km/h)`;
+        labelEl.textContent = `R 檔 ${Math.round(Math.abs(roadSpeed))} km/h`;
       } else {
-        labelEl.textContent = state.engineOn ? `後方攝影機 · ${state.gear} 檔` : '後方攝影機 · 待機中';
+        labelEl.textContent = state.engineOn ? `後方 · ${state.gear} 檔` : '待機中';
       }
     }
 
     cctx.clearRect(0, 0, camW, camH);
-    const wsImg = document.getElementById('windshield-img');
+    render3DRoadScene(cctx, camW, camH, { isRear: true });
 
-    if (wsImg && wsImg.complete && wsImg.naturalWidth) {
-      const natW = wsImg.naturalWidth;
-      const natH = wsImg.naturalHeight;
-      const srcY = natH * 0.34;
-      const srcH = natH * 0.26;
-      const u = (((-zoomPhase) % 1) + 1) % 1;
-      const smooth = u * u * (3 - 2 * u);
-      const sBack = Math.pow(1.48, 0.5 + u * 0.5);
-      const sFront = Math.pow(1.48, u * 0.5);
-      const drawCamPhoto = (scale, alpha) => {
-        cctx.save();
-        cctx.globalAlpha = alpha;
-        cctx.filter = 'brightness(0.76) contrast(1.1) saturate(0.75)';
-        cctx.translate(camW * 0.5 - smoothedSteer * 0.25, camH * 0.14);
-        cctx.scale(scale, scale);
-        cctx.drawImage(wsImg, 0, srcY, natW, srcH, -camW * 0.5, -camH * 0.14, camW, camH);
-        cctx.restore();
-      };
-      drawCamPhoto(sBack, 1.0);
-      drawCamPhoto(sFront, smooth);
-    } else {
-      cctx.fillStyle = '#1b2028';
-      cctx.fillRect(0, 0, camW, camH);
-    }
-
-    cctx.fillStyle = 'rgba(12, 16, 22, 0.28)';
+    cctx.fillStyle = 'rgba(10, 14, 20, 0.16)';
     cctx.fillRect(0, 0, camW, camH);
 
-    cctx.fillStyle = '#ded8ca';
+    // Pepper White MINI rear bumper lip visible at very bottom of backup camera
+    cctx.fillStyle = '#e5dfd1';
     cctx.beginPath();
     cctx.ellipse(camW * 0.5, camH + camH * 0.16, camW * 0.58, camH * 0.24, 0, Math.PI, Math.PI * 2);
     cctx.fill();
-    cctx.strokeStyle = 'rgba(180, 152, 114, 0.65)';
+    cctx.strokeStyle = 'rgba(180, 152, 114, 0.72)';
     cctx.lineWidth = 1.6;
     cctx.stroke();
 
-    const bend = state.steerAngle * (camW * 0.0085);
+    // Dynamic Steering-Responsive Parking Guide Rails
+    const bend = smoothedSteer * (camW * 0.0085);
     const botL = camW * 0.24;
     const botR = camW * 0.76;
     const topL = camW * 0.38 + bend;
     const topR = camW * 0.62 + bend;
-    const topY = camH * 0.24;
+    const topY = camH * 0.32;
     const botY = camH * 0.94;
 
     const ptOnCurve = (x0, x1, t) => {
@@ -1230,9 +1857,9 @@
 
     const drawRail = (x0, x1) => {
       const segs = [
-        { a: 0.0, b: 0.32, col: '#ff3b30', w: 3 },
-        { a: 0.34, b: 0.66, col: '#ff9a2e', w: 2.5 },
-        { a: 0.68, b: 1.0, col: '#22d37a', w: 2.2 }
+        { a: 0.0, b: 0.32, col: '#ff3b30', w: 2.8 },
+        { a: 0.34, b: 0.66, col: '#ff9a2e', w: 2.3 },
+        { a: 0.68, b: 1.0, col: '#22d37a', w: 2.0 }
       ];
       segs.forEach((s) => {
         cctx.strokeStyle = s.col;
@@ -1258,7 +1885,7 @@
       const [rx, ry] = ptOnCurve(botR, topR, bar.t);
       cctx.save();
       cctx.strokeStyle = bar.col;
-      cctx.lineWidth = 2;
+      cctx.lineWidth = 1.8;
       cctx.setLineDash(bar.dash);
       cctx.beginPath();
       cctx.moveTo(lx, ly);
@@ -1282,7 +1909,7 @@
 
     const vig = cctx.createRadialGradient(camW * 0.5, camH * 0.5, camW * 0.25, camW * 0.5, camH * 0.5, camW * 0.62);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.48)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.44)');
     cctx.fillStyle = vig;
     cctx.fillRect(0, 0, camW, camH);
   }
@@ -1368,29 +1995,30 @@
 
     if (sprayFrames > 0) {
       sprayFrames--;
-      const nozzles = [cw * 0.36, cw * 0.64];
+      const nozzles = [cw * 0.37, cw * 0.63];
       nozzles.forEach((nx, idx) => {
-        const targetX = idx === 0 ? cw * 0.3 : cw * 0.7;
-        const targetY = ch * 0.28;
-        const grad = wctx.createLinearGradient(nx, ch * 0.94, targetX, targetY);
+        const targetX = idx === 0 ? cw * 0.31 : cw * 0.69;
+        const targetY = ch * 0.20;
+        const origY = ch * 0.64;
+        const grad = wctx.createLinearGradient(nx, origY, targetX, targetY);
         grad.addColorStop(0, 'rgba(205, 244, 255, 0.9)');
         grad.addColorStop(0.45, 'rgba(165, 232, 255, 0.48)');
         grad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
         wctx.fillStyle = grad;
         wctx.beginPath();
-        wctx.moveTo(nx - 3, ch * 0.94);
-        wctx.lineTo(targetX - cw * 0.12, targetY);
-        wctx.lineTo(targetX + cw * 0.12, targetY);
-        wctx.lineTo(nx + 3, ch * 0.94);
+        wctx.moveTo(nx - 3, origY);
+        wctx.lineTo(targetX - cw * 0.11, targetY);
+        wctx.lineTo(targetX + cw * 0.11, targetY);
+        wctx.lineTo(nx + 3, origY);
         wctx.closePath();
         wctx.fill();
 
         for (let k = 0; k < 5; k++) {
           sprayParticles.push({
             x: nx + (Math.random() - 0.5) * 8,
-            y: ch * 0.92,
-            vx: (targetX - nx) / 14 + (Math.random() - 0.5) * 4.8,
-            vy: (targetY - ch * 0.92) / 14 + (Math.random() - 0.5) * 2.6,
+            y: origY,
+            vx: (targetX - nx) / 14 + (Math.random() - 0.5) * 4.5,
+            vy: (targetY - origY) / 14 + (Math.random() - 0.5) * 2.2,
             life: 14 + Math.random() * 10
           });
         }
@@ -1400,7 +2028,7 @@
     sprayParticles = sprayParticles.filter((p) => {
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += 0.25;
+      p.vy += 0.22;
       p.life--;
       wctx.fillStyle = `rgba(220, 246, 255, ${Math.max(0, p.life / 24)})`;
       wctx.beginPath();
@@ -1410,14 +2038,14 @@
     });
 
     if (state.rainOn) {
-      wctx.strokeStyle = 'rgba(215, 238, 255, 0.44)';
+      wctx.strokeStyle = 'rgba(215, 238, 255, 0.48)';
       wctx.lineWidth = 1.3;
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 22; i++) {
         const rx = Math.random() * cw;
-        const ry = Math.random() * ch;
+        const ry = Math.random() * ch * 0.68;
         wctx.beginPath();
         wctx.moveTo(rx, ry);
-        wctx.lineTo(rx - 4, ry + 18);
+        wctx.lineTo(rx - 4, ry + 16);
         wctx.stroke();
       }
     }
@@ -1463,8 +2091,8 @@
       state.washerActive = false;
     }
 
-    const p1x = cw * 0.36, p2x = cw * 0.69, py = ch * 0.99;
-    const armLen = Math.min(cw * 0.29, ch * 0.88);
+    const p1x = cw * 0.36, p2x = cw * 0.68, py = ch * 0.68;
+    const armLen = Math.min(cw * 0.26, ch * 0.62);
     droplets = droplets.filter((d) => {
       d.y += d.vy;
       if (shouldMove && (pointInSweptArc(d.x, d.y, p1x, py, armLen, wiperAngle) ||
@@ -1481,11 +2109,13 @@
       wctx.beginPath();
       wctx.arc(d.x - d.r * 0.3, d.y - d.r * 0.3, d.r * 0.3, 0, Math.PI * 2);
       wctx.fill();
-      return d.y < ch + 10;
+      return d.y < ch * 0.72;
     });
 
-    drawWiperBlade(p1x, py, armLen, wiperAngle);
-    drawWiperBlade(p2x, py, armLen, wiperAngle);
+    if (wiperAngle > 0.005) {
+      drawWiperBlade(p1x, py, armLen, wiperAngle);
+      drawWiperBlade(p2x, py, armLen, wiperAngle);
+    }
     requestAnimationFrame(tickWindshield);
   }
 
@@ -2010,6 +2640,23 @@
     };
     wheel.addEventListener('pointerup', endWheel);
     wheel.addEventListener('pointercancel', endWheel);
+
+    window.addEventListener('keydown', (e) => {
+      if (!state.engineOn) return;
+      if (e.key === 'ArrowLeft') {
+        state.steerAngle = -36;
+        document.getElementById('veh-angle').textContent = '-36°';
+      } else if (e.key === 'ArrowRight') {
+        state.steerAngle = 36;
+        document.getElementById('veh-angle').textContent = '36°';
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        state.steerAngle = 0;
+        document.getElementById('veh-angle').textContent = '0°';
+      }
+    });
 
     document.getElementById('horn-btn').addEventListener('click', (e) => {
       e.stopPropagation();
