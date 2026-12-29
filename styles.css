@@ -249,6 +249,48 @@ html, body {
   pointer-events: none;
 }
 
+/* LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips (Windshield Perimeter + Glossy Trim Panels) */
+.ambient-led-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.94;
+  transition: opacity 0.45s ease;
+}
+.ambient-led-svg .led-halo {
+  fill: none;
+  stroke: var(--mood-color);
+  stroke-width: 7.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.62;
+  transition: stroke 0.35s ease;
+}
+.ambient-led-svg .led-core {
+  fill: none;
+  stroke: var(--mood-color);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.96;
+  transition: stroke 0.35s ease;
+}
+.ambient-led-svg .led-filament {
+  fill: none;
+  stroke: #fff9ee;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.68;
+}
+.cockpit-unified.engine-off .ambient-led-svg,
+.cockpit-unified.mood-off .ambient-led-svg {
+  opacity: 0;
+}
+
 /* Subtle Ambient Mood Glow around Cabin */
 .mood-ambient-glow {
   position: absolute;
@@ -641,7 +683,7 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 2.1cqh 0.65cqw 3.4cqh;
+  padding: 1.6cqh 0.55cqw 1.45cqh;
 }
 
 .screen-top-strip {
@@ -649,8 +691,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.7cqw;
-  font-size: 0.68cqw;
+  gap: 0.65cqw;
+  font-size: 0.66cqw;
   font-weight: 800;
   color: #b7d2f2;
   font-variant-numeric: tabular-nums;
@@ -668,7 +710,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.35cqh 0.2cqw;
+  padding: 0.25cqh 0.2cqw;
   overflow: hidden;
 }
 .screen-pane { display: none; width: 100%; height: 100%; align-items: center; justify-content: center; }
@@ -681,7 +723,7 @@ html, body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: 1fr 1fr;
-  gap: 0.35cqw;
+  gap: 0.3cqw;
 }
 .home-tile {
   border-radius: 0.45cqw;
@@ -691,13 +733,13 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0.15cqw;
+  padding: 0.12cqw;
   text-align: center;
   min-width: 0;
 }
 .home-tile-wide { grid-column: 1 / -1; }
-.home-tile .big { font-size: 0.86cqw; font-weight: 800; color: #fff6e8; line-height: 1.1; white-space: nowrap; }
-.home-tile .sm { font-size: 0.58cqw; color: #a9bad0; white-space: nowrap; }
+.home-tile .big { font-size: 0.82cqw; font-weight: 800; color: #fff6e8; line-height: 1.08; white-space: nowrap; }
+.home-tile .sm { font-size: 0.55cqw; color: #a9bad0; white-space: nowrap; }
 
 /* Navigation Map Pane */
 .nav-map { position: relative; width: 100%; height: 100%; border-radius: 0.6cqw; background: #0d1a28; overflow: hidden; }
@@ -715,10 +757,10 @@ html, body {
 }
 
 /* Radio Pane */
-.radio-pane { flex-direction: column; justify-content: space-evenly; text-align: center; padding: 0.2cqh 0.3cqw; }
-.radio-info { display: flex; flex-direction: column; align-items: center; gap: 0.15cqh; }
-.radio-station { font-size: 0.88cqw; font-weight: 800; color: #ffd99e; white-space: nowrap; }
-.radio-sub { font-size: 0.62cqw; color: #a6b4c8; white-space: nowrap; }
+.radio-pane { flex-direction: column; justify-content: space-evenly; text-align: center; padding: 0.15cqh 0.3cqw; }
+.radio-info { display: flex; flex-direction: column; align-items: center; gap: 0.12cqh; }
+.radio-station { font-size: 0.84cqw; font-weight: 800; color: #ffd99e; white-space: nowrap; }
+.radio-sub { font-size: 0.58cqw; color: #a6b4c8; white-space: nowrap; }
 .radio-bottom-row { width: 100%; display: flex; align-items: center; justify-content: space-around; }
 .radio-btns { display: flex; gap: 0.35cqw; align-items: center; }
 .mini-ctrl {
@@ -726,37 +768,37 @@ html, body {
   background: rgba(255, 255, 255, 0.14);
   color: #f6efe4;
   border-radius: 0.45cqw;
-  font-size: 0.88cqw;
+  font-size: 0.84cqw;
   font-weight: 700;
-  padding: 0.25cqh 0.6cqw;
+  padding: 0.2cqh 0.55cqw;
   cursor: pointer;
 }
 .mini-ctrl.active { border-color: var(--mini-orange); background: rgba(255, 140, 26, 0.35); color: #ffd08d; }
-.eq-bars { display: flex; align-items: flex-end; gap: 0.18cqw; height: 1.8cqh; }
-.eq-bars span { width: 0.24cqw; height: 0.5cqh; background: var(--mini-orange); border-radius: 2px; }
+.eq-bars { display: flex; align-items: flex-end; gap: 0.18cqw; height: 1.6cqh; }
+.eq-bars span { width: 0.24cqw; height: 0.45cqh; background: var(--mini-orange); border-radius: 2px; }
 .eq-bars.playing span:nth-child(1) { animation: eq 0.55s ease-in-out infinite alternate; }
 .eq-bars.playing span:nth-child(2) { animation: eq 0.42s ease-in-out infinite alternate 0.1s; }
 .eq-bars.playing span:nth-child(3) { animation: eq 0.65s ease-in-out infinite alternate 0.2s; }
 .eq-bars.playing span:nth-child(4) { animation: eq 0.48s ease-in-out infinite alternate 0.15s; }
-@keyframes eq { from { height: 0.45cqh; } to { height: 1.8cqh; } }
+@keyframes eq { from { height: 0.4cqh; } to { height: 1.6cqh; } }
 
 /* Rear Camera Pane */
 .cam-view { position: relative; width: 100%; height: 100%; background: #0e1116; border-radius: 0.55cqw; overflow: hidden; }
 #camera-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cam-rec {
   position: absolute; top: 0.25cqh; left: 0.35cqw;
-  font-size: 0.58cqw; font-weight: 800; color: #ff5b52;
+  font-size: 0.56cqw; font-weight: 800; color: #ff5b52;
   background: rgba(8, 10, 14, 0.78); padding: 0.08cqh 0.3cqw; border-radius: 0.25cqw;
 }
 .cam-label {
   position: absolute; top: 0.25cqh; right: 0.35cqw;
-  font-size: 0.58cqw; color: #ffcb6b; font-weight: 700;
+  font-size: 0.56cqw; color: #ffcb6b; font-weight: 700;
   background: rgba(8, 10, 14, 0.78); padding: 0.08cqh 0.3cqw; border-radius: 0.25cqw;
 }
 
 /* Clubman Status Pane */
-.vehicle-pane { flex-direction: column; justify-content: space-between; align-items: center; gap: 0.25cqh; }
-.mini-diagram-box { flex: 1; min-height: 0; width: 88%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.vehicle-pane { flex-direction: column; justify-content: space-between; align-items: center; gap: 0.2cqh; }
+.mini-diagram-box { flex: 1; min-height: 0; width: 84%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .mini-top-svg { width: 100%; height: 100%; overflow: visible; }
 .svg-barn-top, .svg-barn-bot { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 .svg-barn-top { transform-origin: 20px 15px; }
@@ -765,36 +807,56 @@ html, body {
 .mini-diagram-box.doors-open .svg-barn-bot { transform: rotate(68deg); }
 .vehicle-stats-row { width: 100%; display: flex; justify-content: center; gap: 0.35cqw; }
 .v-chip {
-  font-size: 0.64cqw; font-weight: 800; color: #ffd49c;
+  font-size: 0.6cqw; font-weight: 800; color: #ffd49c;
   background: rgba(255, 140, 26, 0.16); border: 1px solid rgba(255, 140, 26, 0.35);
-  border-radius: 999px; padding: 0.1cqh 0.4cqw; white-space: nowrap;
+  border-radius: 999px; padding: 0.08cqh 0.38cqw; white-space: nowrap;
 }
 
-/* Bottom Tab Bar neatly positioned inside the lower circular chord */
+/* Bottom Tab Bar: Slightly Larger 3 + 2 Two-Row Layout following the circular bottom curve */
 .screen-tabs {
-  width: 72%;
+  width: 100%;
   flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4cqh;
+  margin-top: 0.2cqh;
+}
+.tabs-row {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  height: 2.8cqh;
-  background: rgba(8, 11, 18, 0.94);
-  border: 1px solid rgba(180, 200, 226, 0.28);
-  border-radius: 999px;
-  overflow: hidden;
+  gap: 0.28cqw;
+}
+.tabs-row-3 {
+  width: 82%;
+  grid-template-columns: repeat(3, 1fr);
+}
+.tabs-row-2 {
+  width: 54%;
+  grid-template-columns: repeat(2, 1fr);
 }
 .screen-tab {
-  border: none;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
-  background: transparent;
-  color: #a9b6c8;
-  font-size: 0.58cqw;
+  height: 3.1cqh;
+  border-radius: 999px;
+  border: 1px solid rgba(180, 200, 226, 0.36);
+  background: rgba(11, 16, 27, 0.94);
+  color: #bcc8da;
+  font-size: 0.72cqw;
   font-weight: 800;
   cursor: pointer;
-  padding: 0;
+  padding: 0 0.15cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
 }
-.screen-tab:last-child { border-right: none; }
-.screen-tab.active { background: rgba(255, 140, 26, 0.36); color: #fff4e2; }
+.screen-tab:active { transform: scale(0.93); }
+.screen-tab.active {
+  background: linear-gradient(180deg, rgba(255, 140, 26, 0.56), rgba(186, 86, 8, 0.68));
+  border-color: #ffca80;
+  color: #fff8ed;
+  box-shadow: 0 0 0.55cqw rgba(255, 140, 26, 0.55);
+}
 
 /* =========================================================
    G. CENTER LOWER STACK (Below Center Screen: x=42.1%..59.5%, y=67.6%..98.5%)

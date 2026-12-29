@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=6" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=6" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=6" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="manifest" href="./manifest.json?v=7" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=7" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -39,10 +39,10 @@
     <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
 
     <!-- =====================================================
-         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v6)
+         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v7)
          Built directly on the real 839x414 LHD Hyde Park dashboard photo
          with live animated Pepper White twin-champagne-stripe hood & road
-         shining through the real windshield opening!
+         shining through the real windshield opening + Ambient LED Light Strips!
          ===================================================== -->
     <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman Hyde Park 左駕實拍駕艙模擬器">
       <div class="cockpit-stage" id="cockpit-stage">
@@ -59,6 +59,47 @@
 
         <!-- LAYER 2: Real 2013 MINI Clubman Hyde Park LHD Dashboard Photo (Transparent Windshield Cutout) -->
         <img class="dashboard-photo" src="./assets/dashboard_hydepark.png" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕儀表板實拍圖" draggable="false" />
+
+        <!-- LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips (Windshield Perimeter + Glossy Trim Panel Perimeters) -->
+        <svg class="ambient-led-svg" viewBox="0 0 839 414" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <filter id="ledHalo" x="-15%" y="-15%" width="130%" height="130%">
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+            </filter>
+            <filter id="ledCoreGlow" x="-10%" y="-10%" width="120%" height="120%">
+              <feGaussianBlur stdDeviation="1.4" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <!-- Mask out the circular steering wheel so cowl & driver trim light strips tuck naturally behind the wheel rim -->
+            <mask id="behindWheelMask">
+              <rect width="839" height="414" fill="white" />
+              <circle cx="159.5" cy="233.5" r="139" fill="black" />
+            </mask>
+            <!-- All Ambient LED Paths grouped for reuse in halo + neon core + bright inner filament -->
+            <g id="ambient-strip-paths">
+              <!-- 1. Windshield Perimeter Strip (Top Header + Left/Right A-Pillars + Curved Dashboard Cowl) -->
+              <path mask="url(#behindWheelMask)" d="M 35 2.5 L 804 2.5 L 802 22 L 799 44 L 796 66 L 792 84 Q 786 101 774 111 Q 760 119 742 118 Q 665 106 585 101 Q 490 96.5 420 96.5 Q 340 97 240 102 Q 160 108 86 118 Q 68 117 55 101 Q 46 86 41 66 L 38 44 L 35 22 Z" />
+              <!-- 2. Passenger Glossy Trim Panel Perimeter (Right Pepper White Piano-Finish Panel around Center-Right Vent to Far-Right Vent) -->
+              <path d="M 569 179 Q 652 184 736 192 Q 741 212 737 231 Q 635 235 503 236 Q 501 230 508 219 Q 521 230 541 228 Q 566 223 569 179 Z" />
+              <!-- 3. Driver Glossy Trim Panel Perimeter (Left Side flanking Center-Left Vent & behind Steering Wheel) -->
+              <path mask="url(#behindWheelMask)" d="M 273 185 Q 274 222 303 228 Q 324 230 338 214 L 343 235 Q 305 236 266 235 Z" />
+              <!-- 4. Left & Right Door Glossy Elliptical Trim Rings -->
+              <path d="M 1 284 Q 24 308 25 355 Q 23 390 16 413" />
+              <path d="M 1 327 Q 11 345 10 375 Q 7 398 1 413" />
+              <path d="M 838 284 Q 812 308 810 355 Q 812 390 819 413" />
+              <path d="M 838 327 Q 828 345 829 375 Q 832 398 838 413" />
+            </g>
+          </defs>
+          <!-- Wide soft ambient color wash -->
+          <use href="#ambient-strip-paths" class="led-halo" filter="url(#ledHalo)" />
+          <!-- Crisp neon fiber-optic strip -->
+          <use href="#ambient-strip-paths" class="led-core" filter="url(#ledCoreGlow)" />
+          <!-- Delicate bright inner fiber-optic filament -->
+          <use href="#ambient-strip-paths" class="led-filament" />
+        </svg>
 
         <!-- Subtle Ambient Mood Lighting Glow over Cabin -->
         <div class="mood-ambient-glow" aria-hidden="true"></div>
@@ -229,11 +270,15 @@
           </div>
 
           <div class="screen-tabs" role="tablist">
-            <button class="screen-tab active" data-tab="home" type="button">首頁</button>
-            <button class="screen-tab" data-tab="nav" type="button">地圖</button>
-            <button class="screen-tab" data-tab="radio" type="button">音樂</button>
-            <button class="screen-tab" data-tab="camera" type="button">倒車</button>
-            <button class="screen-tab" data-tab="clubman" type="button">MINI</button>
+            <div class="tabs-row tabs-row-3">
+              <button class="screen-tab active" data-tab="home" type="button">首頁</button>
+              <button class="screen-tab" data-tab="nav" type="button">地圖</button>
+              <button class="screen-tab" data-tab="radio" type="button">音樂</button>
+            </div>
+            <div class="tabs-row tabs-row-2">
+              <button class="screen-tab" data-tab="camera" type="button">倒車</button>
+              <button class="screen-tab" data-tab="clubman" type="button">MINI</button>
+            </div>
           </div>
         </div>
 
@@ -347,6 +392,6 @@
   </main>
 
   <div class="camera-flash" id="camera-flash"></div>
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
