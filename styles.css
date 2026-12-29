@@ -507,27 +507,27 @@ html, body {
 
 /* =========================================================
    B2. REAL INTERACTIVE FOOTWELL PEDALS (BRAKE & GAS)
-   Aligned cleanly over the MINI stainless footwell pedals,
-   strictly clear of the wiper/washer stalk (left >= 35.1%)!
+   Compact footwell height strictly BELOW the curved steering
+   wheel rim and strictly left of the wiper/washer stalk (35.1%)!
    ========================================================= */
 .foot-pedal {
   position: absolute;
-  bottom: 0.9%;
+  bottom: 0.6%;
   z-index: 15;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 0.65cqh 0.35cqw 0.7cqh;
+  padding: 0.42cqh 0.28cqw 0.46cqh;
   cursor: pointer;
   touch-action: none;
   color: #f6f4ef;
   background:
     linear-gradient(155deg, rgba(232, 236, 242, 0.34) 0%, rgba(145, 152, 162, 0.24) 45%, rgba(44, 48, 56, 0.88) 100%),
     linear-gradient(180deg, #3c4049 0%, #17191e 100%);
-  border-radius: 0.9cqw 0.9cqw 0.6cqw 0.6cqw;
+  border-radius: 0.78cqw 0.78cqw 0.52cqw 0.52cqw;
   box-shadow:
-    0 0.45cqw 1.1cqw rgba(0, 0, 0, 0.86),
+    0 0.4cqw 1.0cqw rgba(0, 0, 0, 0.86),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
     inset 0 -2px 4px rgba(0, 0, 0, 0.68);
   transition: transform 0.08s ease-out, box-shadow 0.12s, border-color 0.12s, background 0.12s;
@@ -535,24 +535,24 @@ html, body {
 }
 
 .pedal-brake {
-  left: 21.8%;
-  width: 6.2%;
-  height: 12.6%;
-  border: 1.6px solid rgba(255, 92, 84, 0.78);
+  left: 23.0%;
+  width: 5.8%;
+  height: 8.6%;
+  border: 1.5px solid rgba(255, 92, 84, 0.8);
   box-shadow:
-    0 0.45cqw 1.1cqw rgba(0, 0, 0, 0.86),
-    0 0 0.75cqw rgba(255, 59, 48, 0.28),
+    0 0.4cqw 1.0cqw rgba(0, 0, 0, 0.86),
+    0 0 0.7cqw rgba(255, 59, 48, 0.28),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
 }
 
 .pedal-gas {
-  left: 28.6%;
-  width: 5.8%;
-  height: 17.8%;
-  border: 1.6px solid rgba(58, 224, 134, 0.78);
+  left: 29.4%;
+  width: 5.1%;
+  height: 12.6%;
+  border: 1.5px solid rgba(58, 224, 134, 0.8);
   box-shadow:
-    0 0.45cqw 1.1cqw rgba(0, 0, 0, 0.86),
-    0 0 0.75cqw rgba(34, 211, 122, 0.26),
+    0 0.4cqw 1.0cqw rgba(0, 0, 0, 0.86),
+    0 0 0.7cqw rgba(34, 211, 122, 0.26),
     inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
 }
 
@@ -562,8 +562,8 @@ html, body {
   display: flex;
   align-items: stretch;
   justify-content: space-between;
-  gap: 0.35cqw;
-  padding: 0.15cqh 0.2cqw 0.4cqh;
+  gap: 0.3cqw;
+  padding: 0.08cqh 0.18cqw 0.24cqh;
   pointer-events: none;
 }
 .pedal-ribs span {
@@ -574,12 +574,12 @@ html, body {
 }
 
 .pedal-label {
-  font-size: 1.0cqw;
+  font-size: 0.92cqw;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   line-height: 1;
-  padding: 0.28cqh 0.42cqw;
-  border-radius: 0.38cqw;
+  padding: 0.2cqh 0.34cqw;
+  border-radius: 0.34cqw;
   background: rgba(10, 11, 14, 0.86);
   white-space: nowrap;
   pointer-events: none;
