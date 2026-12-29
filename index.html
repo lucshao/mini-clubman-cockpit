@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=11" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=11" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=11" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link rel="manifest" href="./manifest.json?v=13" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=13" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -370,12 +370,15 @@
         <!-- H. Right Passenger Side: AC Vent Tag + Openable Upper Secret Glovebox + Openable Lower Glovebox -->
         <div class="passenger-vent-tag" id="passenger-vent-tag">❄ 23°C · 2格</div>
 
-        <!-- Upper Secret Glovebox (aligned directly on the Pepper White upper dash panel!) -->
+        <!-- Upper Secret Glovebox (exact tapered contour of real Pepper White upper panel!) -->
         <div class="upper-secret-box" id="upper-secret-box" aria-label="右側上層隱藏手套箱">
           <!-- Large finger-friendly close bar popping cleanly above the open cavity -->
           <button class="upper-box-close" id="upper-close-btn" type="button" aria-label="關上上層手套箱">▼ 關上上層手套箱</button>
-          <!-- Lit velvet compartment revealed when open -->
+          <!-- Lit velvet compartment clipped to exact real upper glovebox shape -->
           <div class="upper-box-cavity">
+            <svg class="box-shape-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <polygon points="0.6,0.0 29.1,3.6 62.8,12.7 93.0,23.6 98.3,34.5 100.0,60.0 99.4,81.8 96.5,94.5 53.5,98.2 1.2,100.0 0.0,56.4" />
+            </svg>
             <div class="upper-box-led"></div>
             <div class="upper-box-items">
               <button class="ub-item" id="ub-key" type="button" title="MINI 備用鑰匙">🔑</button>
@@ -383,7 +386,7 @@
               <button class="ub-item" id="ub-cam" type="button" title="復古底片機">📸</button>
             </div>
           </div>
-          <!-- Translucent clickable lid over the real Pepper White trim -->
+          <!-- Translucent clickable lid clipped strictly to the real Pepper White upper glovebox shape -->
           <button class="upper-box-lid" id="upper-open-btn" type="button" aria-label="打開上層手套箱">
             <span class="ub-pill-hint">上層手套箱</span>
           </button>
@@ -392,13 +395,19 @@
         <!-- Real Chrome Push-Button Hotspot (also opens/closes the upper secret glovebox!) -->
         <button class="upper-push-hotspot" id="upper-push-btn" type="button" aria-label="上層手套箱開啟鈕" title="點此也可以開關上層手套箱"></button>
 
-        <!-- Lower Main Glovebox (aligned directly on the right lower glovebox door!) -->
+        <!-- Lower Main Glovebox (exact curved contour of real right lower glovebox door!) -->
         <div class="lower-glovebox" id="panel-right" aria-label="右側下層手套箱">
           <button class="glovebox-toggle-closed" id="glovebox-open-btn" type="button" aria-label="打開下層手套箱">
-            <span class="gb-pill-hint">把手 · 點開下層手套箱</span>
+            <svg class="box-shape-outline lower-closed-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <polygon points="0.4,30.0 28.6,25.7 60.4,17.1 86.2,8.6 100.0,0.0 99.6,20.0 96.1,45.7 89.8,68.6 79.2,87.1 63.6,95.7 37.5,100.0 1.4,100.0 0.0,65.7" />
+            </svg>
+            <span class="gb-pill-hint">下層手套箱</span>
           </button>
 
           <div class="glovebox-open-panel">
+            <svg class="box-shape-outline lower-open-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <polygon points="0.4,16.2 28.6,13.9 60.4,9.2 86.2,4.6 100.0,0.0 99.4,24.0 95.5,56.0 88.5,80.0 77.5,93.0 62.0,98.0 36.0,100.0 1.4,100.0 0.0,56.0" />
+            </svg>
             <div class="glovebox-led"></div>
             <div class="glovebox-items" aria-label="下層手套箱裡的小物品">
               <button class="gb-item" id="gb-sun" type="button" title="太陽眼鏡">🕶️</button>
