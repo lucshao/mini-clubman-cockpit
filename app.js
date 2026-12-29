@@ -877,7 +877,7 @@
   let wiperPauseFrames = 0;
   let lastSwishSide = -1;
 
-  const OBJ_POS_Y = 0.62;
+  const OBJ_POS_Y = 0.73;
 
   function imgToCanvas(u, v) {
     const wsImg = document.getElementById('windshield-img');
