@@ -413,50 +413,72 @@ html, body {
 .tach-sub { font-size: 0.56cqw; font-weight: 700; color: #e6c69c; white-space: nowrap; }
 
 /* =========================================================
-   B. STEERING WHEEL INTERACTION + ONLY LEFT / RIGHT TURN BUTTONS
+   B. REAL ROTATING MINI STEERING WHEEL + SPOKE TURN BUTTONS
+   Centered at exact photo pixel (158.5, 234.75) on 839x414 stage
    ========================================================= */
 .wheel-interactive-zone {
   position: absolute;
-  left: 19.0%;
-  top: 56.4%;
-  width: 33.0%;
+  left: 18.8915%;
+  top: 56.7029%;
+  width: 34.565%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
   z-index: 6;
   cursor: grab;
   touch-action: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 .wheel-interactive-zone:active { cursor: grabbing; }
 
-/* Invisible horn hotspot right over the real MINI wing emblem */
+.wheel-rotor {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform-origin: 50% 50%;
+  will-change: transform;
+  filter: drop-shadow(0 0.45cqw 0.9cqw rgba(0, 0, 0, 0.62));
+}
+.wheel-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Invisible horn hotspot right over the real MINI wing emblem (rotates with wheel!) */
 .wheel-horn-hotspot {
-  width: 34%;
-  height: 34%;
+  position: absolute;
+  left: 50%;
+  top: 51.8%;
+  width: 32%;
+  height: 32%;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   border: none;
   background: transparent;
   cursor: pointer;
+  z-index: 4;
   transition: box-shadow 0.15s, background 0.15s;
 }
 .wheel-horn-hotspot:active {
-  background: rgba(255, 140, 26, 0.18);
+  background: rgba(255, 140, 26, 0.22);
   box-shadow: 0 0 1.6cqw var(--mini-orange-glow);
 }
 
-/* ONLY Left & Right Turn Signal Buttons on the Steering Wheel Spokes */
+/* ONLY Left & Right Turn Signal Buttons mounted directly on the rotating wheel spokes */
 .wheel-turn-btn {
   position: absolute;
-  top: 57.2%;
-  width: 4.8%;
+  top: 50.8%;
+  width: 14.2%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  z-index: 12;
+  z-index: 5;
   border-radius: 50%;
-  border: 1.5px solid rgba(220, 212, 198, 0.58);
+  border: 1.5px solid rgba(220, 212, 198, 0.62);
   background: radial-gradient(circle at 38% 30%, #3a3d45 0%, #15171c 75%, #0c0d10 100%);
   color: #f4eee4;
   font-size: 1.55cqw;
@@ -469,8 +491,8 @@ html, body {
   box-shadow: 0 0.3cqw 0.9cqw rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.24);
   transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s, opacity 0.2s;
 }
-.wheel-turn-btn.turn-l { left: 8.5%; }
-.wheel-turn-btn.turn-r { left: 29.5%; }
+.wheel-turn-btn.turn-l { left: 19.8%; }
+.wheel-turn-btn.turn-r { left: 80.2%; }
 .wheel-turn-btn:active { transform: translate(-50%, -50%) scale(0.91); }
 .wheel-turn-btn.armed {
   border-color: rgba(34, 211, 122, 0.52);
@@ -481,6 +503,138 @@ html, body {
   border-color: #b8ffda;
   color: #ffffff;
   box-shadow: 0 0 1.6cqw rgba(34, 211, 122, 0.96), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* =========================================================
+   B2. REAL INTERACTIVE FOOTWELL PEDALS (BRAKE & GAS)
+   Aligned cleanly over the MINI stainless footwell pedals,
+   strictly clear of the wiper/washer stalk (left >= 35.1%)!
+   ========================================================= */
+.foot-pedal {
+  position: absolute;
+  bottom: 0.9%;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65cqh 0.35cqw 0.7cqh;
+  cursor: pointer;
+  touch-action: none;
+  color: #f6f4ef;
+  background:
+    linear-gradient(155deg, rgba(232, 236, 242, 0.34) 0%, rgba(145, 152, 162, 0.24) 45%, rgba(44, 48, 56, 0.88) 100%),
+    linear-gradient(180deg, #3c4049 0%, #17191e 100%);
+  border-radius: 0.9cqw 0.9cqw 0.6cqw 0.6cqw;
+  box-shadow:
+    0 0.45cqw 1.1cqw rgba(0, 0, 0, 0.86),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.68);
+  transition: transform 0.08s ease-out, box-shadow 0.12s, border-color 0.12s, background 0.12s;
+  transform-origin: center bottom;
+}
+
+.pedal-brake {
+  left: 21.8%;
+  width: 6.2%;
+  height: 12.6%;
+  border: 1.6px solid rgba(255, 92, 84, 0.78);
+  box-shadow:
+    0 0.45cqw 1.1cqw rgba(0, 0, 0, 0.86),
+    0 0 0.75cqw rgba(255, 59, 48, 0.28),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
+}
+
+.pedal-gas {
+  left: 28.6%;
+  width: 5.8%;
+  height: 17.8%;
+  border: 1.6px solid rgba(58, 224, 134, 0.78);
+  box-shadow:
+    0 0.45cqw 1.1cqw rgba(0, 0, 0, 0.86),
+    0 0 0.75cqw rgba(34, 211, 122, 0.26),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42);
+}
+
+.pedal-ribs {
+  width: 78%;
+  flex: 1 1 auto;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.35cqw;
+  padding: 0.15cqh 0.2cqw 0.4cqh;
+  pointer-events: none;
+}
+.pedal-ribs span {
+  flex: 1 1 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #16181c 0%, #2a2d33 50%, #0e1014 100%);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.85), 0 0.5px 0 rgba(255, 255, 255, 0.26);
+}
+
+.pedal-label {
+  font-size: 1.0cqw;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  padding: 0.28cqh 0.42cqw;
+  border-radius: 0.38cqw;
+  background: rgba(10, 11, 14, 0.86);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.pedal-brake .pedal-label {
+  color: #ff9c96;
+  border: 1px solid rgba(255, 82, 74, 0.52);
+}
+.pedal-gas .pedal-label {
+  color: #8cffc1;
+  border: 1px solid rgba(34, 211, 122, 0.52);
+}
+
+/* Depressed 3D pedal animations & active lighting */
+.foot-pedal.pressed.pedal-brake,
+.foot-pedal:active.pedal-brake {
+  transform: perspective(180px) rotateX(24deg) translateY(0.45cqh) scale(0.95);
+  border-color: #ff453a;
+  background:
+    linear-gradient(160deg, rgba(255, 75, 65, 0.55) 0%, rgba(165, 24, 18, 0.85) 100%);
+  box-shadow:
+    0 0.15cqw 0.5cqw rgba(0, 0, 0, 0.9),
+    0 0 1.45cqw rgba(255, 59, 48, 0.92),
+    inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+.foot-pedal.pressed.pedal-brake .pedal-label,
+.foot-pedal:active.pedal-brake .pedal-label {
+  color: #ffffff;
+  background: rgba(190, 22, 16, 0.95);
+  border-color: #ffc2be;
+}
+
+.foot-pedal.pressed.pedal-gas,
+.foot-pedal:active.pedal-gas {
+  transform: perspective(180px) rotateX(26deg) translateY(0.5cqh) scale(0.96);
+  border-color: #36e88b;
+  background:
+    linear-gradient(160deg, rgba(56, 232, 140, 0.52) 0%, rgba(16, 128, 68, 0.86) 100%);
+  box-shadow:
+    0 0.15cqw 0.5cqw rgba(0, 0, 0, 0.9),
+    0 0 1.45cqw rgba(34, 211, 122, 0.9),
+    inset 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+.foot-pedal.pressed.pedal-gas .pedal-label,
+.foot-pedal:active.pedal-gas .pedal-label {
+  color: #ffffff;
+  background: rgba(14, 132, 68, 0.95);
+  border-color: #b8ffda;
+}
+
+/* Tachometer red brake highlight when braking / stopped */
+.tach-lcd-top.braking {
+  border-color: rgba(255, 69, 58, 0.92);
+  color: #ff8e86;
+  box-shadow: 0 0 0.6cqw rgba(255, 59, 48, 0.55);
 }
 
 /* =========================================================

@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=10" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=10" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=10" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="manifest" href="./manifest.json?v=11" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=11" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=11" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -39,9 +39,9 @@
     <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
 
     <!-- =====================================================
-         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v10)
-         True 60fps 3D Perspective Coastal Highway Driving Engine (D & R)
-         framed beneath the real Pepper White twin-stripe MINI hood!
+         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v11)
+         True 60fps 3D Coastal Highway + Rotating Real MINI Steering Wheel
+         + Interactive Brake & Gas Pedals!
          ===================================================== -->
     <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman Hyde Park 左駕實拍駕艙模擬器">
       <div class="cockpit-stage" id="cockpit-stage">
@@ -56,13 +56,13 @@
           <canvas id="windshield-canvas"></canvas>
         </div>
 
-        <!-- LAYER 2: Real 2013 MINI Clubman Hyde Park LHD Dashboard Photo (Transparent Windshield Cutout) -->
-        <img class="dashboard-photo" src="./assets/dashboard_hydepark.png" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕儀表板實拍圖" draggable="false" />
+        <!-- LAYER 2: Real 2013 MINI Clubman Hyde Park LHD Dashboard Photo (Spoke-Free Interior Backdrop for True Rotating Wheel) -->
+        <img class="dashboard-photo" src="./assets/dashboard_hydepark_nowheel.png" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕儀表板實拍圖" draggable="false" />
 
         <!-- LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips
              - Windshield sides & bottom cowl ONLY (NO top horizontal bar!)
              - Passenger glossy trim panel perimeter
-             - Driver glossy trim panel perimeter (visible THROUGH steering wheel openings & flanking left-center vent!)
+             - Driver glossy trim panel perimeter (naturally masked in real time by the rotating steering wheel above it!)
              - Left & right door glossy elliptical rings -->
         <svg class="ambient-led-svg" viewBox="0 0 839 414" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
@@ -79,20 +79,11 @@
             <!-- Solid steering wheel circle mask for the windshield cowl strip -->
             <mask id="behindWheelMask">
               <rect width="839" height="414" fill="white" />
-              <circle cx="159.5" cy="233.5" r="139" fill="black" />
+              <circle cx="158.5" cy="234.75" r="139" fill="black" />
             </mask>
-            <!-- Hollow steering wheel rim + spokes + hub + tachometer mask so behind-wheel glossy trim lights shine through the wheel openings! -->
+            <!-- Column tachometer mask only (rotating steering wheel sits at higher z-index and naturally occludes the strip as it turns!) -->
             <mask id="behindWheelHardwareMask">
               <rect width="839" height="414" fill="white" />
-              <!-- Outer steering wheel leather rim -->
-              <circle cx="159.5" cy="233.5" r="126" fill="none" stroke="black" stroke-width="28" />
-              <!-- Center airbag hub -->
-              <circle cx="159.5" cy="236" r="59" fill="black" />
-              <!-- Left, right & bottom steering wheel spokes -->
-              <rect x="34" y="213" width="84" height="54" rx="14" fill="black" />
-              <rect x="200" y="213" width="84" height="54" rx="14" fill="black" />
-              <rect x="132" y="276" width="56" height="86" rx="12" fill="black" />
-              <!-- Column tachometer pod -->
               <circle cx="187.5" cy="157" r="44" fill="black" />
             </mask>
             <!-- All Ambient LED Paths grouped for reuse in halo + neon core + bright inner filament -->
@@ -142,15 +133,28 @@
           </div>
         </div>
 
-        <!-- B. Steering Wheel Interactive Layer:
-             - Drag rim to steer road/map/camera
-             - Invisible horn hotspot on real MINI wing emblem
-             - ONLY Left Turn (◀) & Right Turn (▶) buttons on wheel spokes! -->
-        <div class="wheel-interactive-zone" id="steering-wheel" aria-label="MINI 方向盤（可左右拖曳轉向，點中央 MINI 廠徽按喇叭）">
-          <button class="wheel-horn-hotspot" id="horn-btn" type="button" aria-label="MINI 喇叭" title="點中央 MINI 廠徽按喇叭"></button>
+        <!-- B. Real Rotating MINI Steering Wheel Assembly:
+             - Drag rim smoothly to actually rotate the real leather wheel + spokes + MINI emblem!
+             - Tap center MINI wing emblem for dual-tone horn
+             - ONLY Left Turn (◀) & Right Turn (▶) buttons mounted right on the rotating wheel spokes -->
+        <div class="wheel-interactive-zone" id="steering-wheel" aria-label="MINI 真實旋轉方向盤（拖曳方向盤可實際轉動方向，點中央 MINI 廠徽按喇叭）">
+          <div class="wheel-rotor" id="steering-wheel-rotor">
+            <img class="wheel-photo" src="./assets/steering_wheel.png" alt="2013 MINI Cooper Clubman 實車真皮方向盤" draggable="false" />
+            <button class="wheel-horn-hotspot" id="horn-btn" type="button" aria-label="MINI 喇叭" title="點中央 MINI 廠徽按喇叭"></button>
+            <button class="wheel-turn-btn turn-l" id="sig-l" type="button" aria-label="左轉方向燈" title="左轉燈">◀</button>
+            <button class="wheel-turn-btn turn-r" id="sig-r" type="button" aria-label="右轉方向燈" title="右轉燈">▶</button>
+          </div>
         </div>
-        <button class="wheel-turn-btn turn-l" id="sig-l" type="button" aria-label="左轉方向燈" title="左轉燈">◀</button>
-        <button class="wheel-turn-btn turn-r" id="sig-r" type="button" aria-label="右轉方向燈" title="右轉燈">▶</button>
+
+        <!-- B2. Real Interactive Footwell Pedals (Brake & Gas Pedals aligned over the stainless MINI pedals!) -->
+        <button class="foot-pedal pedal-brake" id="pedal-brake" type="button" aria-label="煞車踏板（按住減速並煞停）" title="按煞車減速停車">
+          <span class="pedal-ribs" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="pedal-label">煞車</span>
+        </button>
+        <button class="foot-pedal pedal-gas" id="pedal-gas" type="button" aria-label="油門踏板（按住加速行駛）" title="按油門加速">
+          <span class="pedal-ribs" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="pedal-label">油門</span>
+        </button>
 
         <!-- C. START / STOP ENGINE Button at Original Key Slot & Start Button Location (Right of Steering Wheel) -->
         <button class="hw-btn btn-engine start-spot" id="btn-engine" type="button" aria-label="START STOP ENGINE 引擎啟停鍵">
@@ -414,6 +418,6 @@
   </main>
 
   <div class="camera-flash" id="camera-flash"></div>
-  <script src="./app.js?v=10"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>

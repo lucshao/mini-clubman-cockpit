@@ -49,6 +49,10 @@
     sunglassesOn: false,
     flashlightOn: false,
     steerAngle: 0,
+    gasPressed: false,
+    brakePressed: false,
+    brakeStopped: false,
+    revLevel: 0,
     radioPlaying: false,
     radioTrack: 0,
     screenTab: 'home'
@@ -172,6 +176,11 @@
 
   function stopAllBackgroundAudio() {
     isPageHidden = true;
+    state.gasPressed = false;
+    state.brakePressed = false;
+    state.steerAngle = 0;
+    document.getElementById('pedal-brake')?.classList.remove('pressed');
+    document.getElementById('pedal-gas')?.classList.remove('pressed');
     stopFanNodeNow();
     stopRadioNow();
     stopSprayNow();
@@ -668,7 +677,9 @@
 
   function updateEngineHumAudio() {
     const spd = Math.abs(roadSpeed);
-    const active = state.engineOn && (state.gear === 'D' || state.gear === 'R') && spd > 0.6 && !state.muted && !isPageHidden && !document.hidden;
+    const revving = state.engineOn && (state.gasPressed || state.revLevel > 0.04);
+    const moving = state.engineOn && (state.gear === 'D' || state.gear === 'R') && spd > 0.6;
+    const active = (moving || revving) && !state.muted && !isPageHidden && !document.hidden;
     if (!active) { stopEngineHumNow(); return; }
     const ctx = ensureAudio();
     if (!ctx || !masterOut) return;
@@ -686,14 +697,49 @@
       engineHumGain.connect(masterOut);
       engineHumNode.start();
     }
-    const frac = Math.min(1, spd / 82);
-    const sportBoost = state.sportMode ? 14 : 0;
-    const freq = state.gear === 'R' ? 58 + frac * 18 : 66 + frac * 58 + sportBoost;
-    const cutoff = state.gear === 'R' ? 165 + frac * 70 : 185 + frac * 220 + (state.sportMode ? 75 : 0);
-    const gain = state.gear === 'R' ? 0.022 : 0.019 + frac * (state.sportMode ? 0.028 : 0.021);
-    engineHumNode.frequency.setTargetAtTime(freq, ctx.currentTime, 0.15);
-    engineHumFilter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.15);
-    engineHumGain.gain.setTargetAtTime(gain, ctx.currentTime, 0.15);
+    const speedFrac = Math.min(1, spd / 95);
+    const throttleBoost = state.gasPressed ? 1 : state.revLevel;
+    const freq = state.gear === 'R'
+      ? 58 + speedFrac * 34 + throttleBoost * 22
+      : (state.gear === 'P' || state.gear === 'N')
+        ? 64 + state.revLevel * 86
+        : 64 + speedFrac * 74 + throttleBoost * 28;
+    const cutoff = state.gear === 'R'
+      ? 170 + speedFrac * 120 + throttleBoost * 90
+      : 190 + speedFrac * 320 + throttleBoost * 220;
+    const gain = state.gear === 'R'
+      ? 0.024 + throttleBoost * 0.016
+      : 0.02 + speedFrac * 0.024 + throttleBoost * 0.024;
+    engineHumNode.frequency.setTargetAtTime(freq, ctx.currentTime, 0.1);
+    engineHumFilter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.1);
+    engineHumGain.gain.setTargetAtTime(gain, ctx.currentTime, 0.1);
+  }
+
+  function playBrakeSound(strength = 1) {
+    if (state.muted || isPageHidden || document.hidden) return;
+    const ctx = ensureAudio();
+    if (!ctx || !masterOut) return;
+    const dur = 0.22;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      const env = Math.pow(1 - i / data.length, 1.4);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(520 + strength * 260, ctx.currentTime);
+    flt.frequency.exponentialRampToValueAtTime(190, ctx.currentTime + dur);
+    flt.Q.value = 2.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.06 * Math.min(1, strength), ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0008, ctx.currentTime + dur);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(masterOut);
+    src.start();
   }
 
   let moodAutoTimer = null;
@@ -1705,16 +1751,60 @@
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) * 0.001));
     lastFrameTime = now;
 
-    // Pleasant realistic cruising speed (D: 50 km/h, R: -16 km/h) so every passing tree, line & car feels super crisp!
-    const targetSpeed = (state.engineOn && state.gear === 'D')
-      ? 50
-      : (state.engineOn && state.gear === 'R')
-        ? -16
-        : 0;
+    // True Brake & Gas Pedal + Automatic Transmission Driving Physics:
+    // - D gear idle cruise: ~32 km/h | Hold Gas: accelerates strongly up to 95 km/h!
+    // - R gear idle creep: ~12 km/h  | Hold Gas: accelerates backward up to 30 km/h!
+    // - Hold Brake: brakes firmly to 0 km/h and holds stopped (Auto-Hold) until Gas or gear change!
+    // - P/N gear + Gas (engine ON): revs engine RPM & exhaust sound while parked!
+    const inDrive = state.engineOn && state.gear === 'D';
+    const inReverse = state.engineOn && state.gear === 'R';
+    const isMovingGear = inDrive || inReverse;
 
-    const accelRate = targetSpeed === 0 ? 3.2 : 1.65;
-    roadSpeed += (targetSpeed - roadSpeed) * Math.min(1, dt * accelRate);
-    if (Math.abs(roadSpeed) < 0.15 && targetSpeed === 0) roadSpeed = 0;
+    if (state.brakePressed) {
+      // Strong, realistic hydraulic braking deceleration to 0 km/h
+      const decel = Math.max(48, Math.abs(roadSpeed) * 2.4) * dt;
+      if (Math.abs(roadSpeed) <= decel + 1.2) {
+        roadSpeed = 0;
+        if (isMovingGear) state.brakeStopped = true;
+      } else {
+        roadSpeed -= Math.sign(roadSpeed) * decel;
+      }
+      state.revLevel += (0 - state.revLevel) * Math.min(1, dt * 8);
+    } else if (state.gasPressed && state.engineOn) {
+      state.brakeStopped = false;
+      state.revLevel += (1 - state.revLevel) * Math.min(1, dt * 5.5);
+      if (inDrive) {
+        // Punchy MINI acceleration up to 95 km/h
+        const maxD = 95;
+        const accel = (26 + (maxD - Math.max(0, roadSpeed)) * 0.55) * dt;
+        roadSpeed = Math.min(maxD, Math.max(0, roadSpeed) + accel);
+      } else if (inReverse) {
+        const maxR = -30;
+        const accel = (16 + (Math.abs(maxR) - Math.abs(Math.min(0, roadSpeed))) * 0.65) * dt;
+        roadSpeed = Math.max(maxR, Math.min(0, roadSpeed) - accel);
+      } else {
+        // P / N gear: car stays stationary while engine revs!
+        roadSpeed += (0 - roadSpeed) * Math.min(1, dt * 4.5);
+        if (Math.abs(roadSpeed) < 0.2) roadSpeed = 0;
+      }
+    } else {
+      state.revLevel += (0 - state.revLevel) * Math.min(1, dt * 5.0);
+      if (!isMovingGear || state.brakeStopped) {
+        // Parked, Neutral, Engine Off, or Brake-Stopped -> stay cleanly at 0 km/h
+        roadSpeed += (0 - roadSpeed) * Math.min(1, dt * 4.2);
+        if (Math.abs(roadSpeed) < 0.2) roadSpeed = 0;
+      } else if (inDrive) {
+        // Automatic idle cruise (32 km/h); gently coasts down if faster after releasing gas
+        const cruiseD = 32;
+        const rate = roadSpeed > cruiseD ? 0.62 : 1.45;
+        roadSpeed += (cruiseD - roadSpeed) * Math.min(1, dt * rate);
+      } else if (inReverse) {
+        // Automatic reverse creep (-12 km/h)
+        const cruiseR = -12;
+        const rate = Math.abs(roadSpeed) > Math.abs(cruiseR) ? 0.95 : 1.65;
+        roadSpeed += (cruiseR - roadSpeed) * Math.min(1, dt * rate);
+      }
+    }
 
     // Smooth weather blend (sunny <-> rainy overcast)
     rainBlend += ((state.rainOn ? 1 : 0) - rainBlend) * Math.min(1, dt * 2.2);
@@ -1730,14 +1820,27 @@
       car.z = ((car.z + (car.speed / 3.6) * 40 * dt) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
     }
 
-    // Real steering physics + gentle curve centrifugal feedback
-    smoothedSteer += (state.steerAngle - smoothedSteer) * Math.min(1, dt * 9);
+    // Real steering physics + physical rotating MINI steering wheel + curve centrifugal feedback
+    smoothedSteer += (state.steerAngle - smoothedSteer) * Math.min(1, dt * 11);
+    if (Math.abs(state.steerAngle) < 0.1 && Math.abs(smoothedSteer) < 0.08) smoothedSteer = 0;
+
+    // Physically rotate the real photorealistic steering wheel rotor (±45° road angle -> ±126° real wheel spin!)
+    const wheelRotor = document.getElementById('steering-wheel-rotor');
+    if (wheelRotor) {
+      const visualWheelDeg = smoothedSteer * 2.8;
+      wheelRotor.style.transform = `rotate(${visualWheelDeg.toFixed(2)}deg)`;
+    }
+    const vehAngleEl = document.getElementById('veh-angle');
+    if (vehAngleEl) vehAngleEl.textContent = `${Math.round(smoothedSteer)}°`;
+    const navArrowEl = document.getElementById('nav-arrow');
+    if (navArrowEl) navArrowEl.setAttribute('transform', `translate(150, 68) rotate(${(smoothedSteer * 0.7).toFixed(1)})`);
+
     const curSegIdx = Math.floor(worldZ / SEG_LEN) % TRACK_SEGS;
     const curCurve = trackSegments[curSegIdx].curve;
     const speedFracMove = roadSpeed / 50;
 
     if (Math.abs(roadSpeed) > 0.5) {
-      playerX += (smoothedSteer / 45) * 1.15 * Math.abs(speedFracMove) * dt * (roadSpeed >= 0 ? 1 : -0.7);
+      playerX += (smoothedSteer / 45) * 1.18 * Math.min(1.6, Math.abs(speedFracMove)) * dt * (roadSpeed >= 0 ? 1 : -0.7);
       playerX -= curCurve * 0.045 * speedFracMove * dt;
       if (Math.abs(state.steerAngle) < 2) {
         playerX += (0.44 - playerX) * Math.min(1, dt * 0.85);
@@ -1751,7 +1854,10 @@
     // Update live speedometer, tachometer & digital LCDs
     const kmh = Math.round(Math.abs(roadSpeed));
     const tachSpdEl = document.getElementById('tach-speed-lcd');
-    if (tachSpdEl) tachSpdEl.innerHTML = `${kmh} <small>km/h</small>`;
+    if (tachSpdEl) {
+      tachSpdEl.innerHTML = `${kmh} <small>km/h</small>`;
+      tachSpdEl.classList.toggle('braking', state.brakePressed || (state.brakeStopped && isMovingGear));
+    }
     const badgeEl = document.getElementById('speedo-pointer-badge');
     if (badgeEl) badgeEl.textContent = `${kmh} km/h`;
     const speedFrac = Math.min(240, Math.abs(roadSpeed)) / 240;
@@ -1766,36 +1872,54 @@
       needleGrp.setAttribute('transform', `rotate(${needleDeg.toFixed(2)} 100 100)`);
     }
 
-    // Realistic dynamic RPM needle (simulates gentle 1st -> 2nd -> 3rd gear upshifts while accelerating!)
+    // Realistic dynamic RPM needle (simulates 1st -> 2nd -> 3rd -> 4th gear upshifts + throttle revving!)
     const rpmNeedle = document.getElementById('needle-rpm');
     if (rpmNeedle && state.engineOn) {
       let rpmDeg = -84;
       if (state.gear === 'D') {
         const s = Math.abs(roadSpeed);
-        const gearBand = s < 18 ? (s / 18) : s < 35 ? ((s - 18) / 17) : ((s - 35) / 22);
-        rpmDeg = -76 + Math.min(1, gearBand) * 66 + Math.sin(now * 0.008) * 1.4;
+        const gearBand = s < 22 ? (s / 22)
+          : s < 45 ? ((s - 22) / 23)
+            : s < 70 ? ((s - 45) / 25)
+              : ((s - 70) / 30);
+        const gasBump = state.gasPressed ? 24 : 0;
+        rpmDeg = -78 + Math.min(1, gearBand) * 68 + gasBump + Math.sin(now * 0.009) * 1.4;
       } else if (state.gear === 'R') {
-        rpmDeg = -76 + (Math.abs(roadSpeed) / 18) * 32;
+        rpmDeg = -78 + (Math.abs(roadSpeed) / 30) * 56 + (state.gasPressed ? 14 : 0);
+      } else {
+        // P / N gear revving when pressing Gas pedal!
+        rpmDeg = -84 + state.revLevel * 102 + (state.revLevel > 0.05 ? Math.sin(now * 0.028) * 2.2 : 0);
       }
-      rpmNeedle.style.transform = `rotate(${rpmDeg.toFixed(1)}deg)`;
+      rpmNeedle.style.transform = `rotate(${Math.min(54, rpmDeg).toFixed(1)}deg)`;
     }
 
     const homeGearEl = document.getElementById('home-gear');
     if (homeGearEl) {
-      homeGearEl.textContent = kmh > 0 ? `${state.gear} · ${kmh} km/h` : `${state.gear} 檔`;
+      if (state.brakePressed && isMovingGear) {
+        homeGearEl.textContent = kmh > 0 ? `煞車 · ${kmh} km/h` : `${state.gear} · 已煞停`;
+      } else if (state.brakeStopped && isMovingGear) {
+        homeGearEl.textContent = `${state.gear} · 已煞停`;
+      } else {
+        homeGearEl.textContent = kmh > 0 ? `${state.gear} · ${kmh} km/h` : `${state.gear} 檔`;
+      }
     }
     if (!state.washerActive && state.wiperMode === 0) {
       const subEl = document.getElementById('cluster-sub');
       if (subEl) {
-        subEl.textContent = (state.climatePower && state.engineOn) ? `${state.cabinTemp}°C` : 'MINI';
+        if (state.brakePressed) subEl.textContent = '煞車';
+        else if (state.brakeStopped && isMovingGear) subEl.textContent = '煞停';
+        else if (state.gasPressed && state.engineOn) subEl.textContent = '加速';
+        else subEl.textContent = (state.climatePower && state.engineOn) ? `${state.cabinTemp}°C` : 'MINI';
       }
     }
 
-    // Subtle suspension bob & steering lean on the photorealistic MINI Pepper White hood overlay!
+    // Subtle suspension bob, braking nose-dive & steering lean on the photorealistic MINI Pepper White hood overlay!
     const hoodImg = document.getElementById('windshield-img');
     const moveAmt = Math.min(1, Math.abs(roadSpeed) / 45);
     if (hoodImg) {
-      const bobY = moveAmt * Math.sin(worldZ * 0.012) * 1.1;
+      const bobY = moveAmt * Math.sin(worldZ * 0.012) * 1.15
+        + (state.brakePressed && moveAmt > 0.1 ? 1.8 : 0)
+        - (state.gasPressed && inDrive ? 1.2 : 0);
       const swayX = -smoothedSteer * 0.09 + moveAmt * Math.sin(worldZ * 0.004) * 0.7;
       hoodImg.style.transform = `translate(${swayX.toFixed(2)}px, ${bobY.toFixed(2)}px) rotate(${(smoothedSteer * 0.028).toFixed(2)}deg)`;
     }
@@ -2377,6 +2501,12 @@
         if (wiperAngle > 0.001) wiperDir = -1;
         state.radioPlaying = false;
         state.steerAngle = 0;
+        state.gasPressed = false;
+        state.brakePressed = false;
+        state.brakeStopped = false;
+        state.revLevel = 0;
+        document.getElementById('pedal-brake')?.classList.remove('pressed');
+        document.getElementById('pedal-gas')?.classList.remove('pressed');
         stopFanNodeNow();
         stopRadioNow();
         stopSprayNow();
@@ -2509,6 +2639,7 @@
           return;
         }
         state.gear = nextGear;
+        state.brakeStopped = false;
         playClick(560, 0.07, 0.22);
         let doorNote = '';
         if ((state.gear === 'D' || state.gear === 'R') && state.splitDoorsOpen) {
@@ -2520,7 +2651,7 @@
           state.screenTab = 'camera';
           showToast(`已切換到 R 倒車檔 · 倒車顯影啟動${doorNote}`);
         } else if (state.gear === 'D') {
-          showToast(`已切換到 D 前進檔，出發兜風囉！${doorNote}`);
+          showToast(`已切換到 D 前進檔，按油門可加速、按煞車可停車！${doorNote}`);
         } else if (state.gear === 'N') {
           showToast('已切換到 N 空檔');
         } else {
@@ -2583,14 +2714,23 @@
       render();
     });
 
-    document.getElementById('sig-l').addEventListener('click', () => {
+    const sigLBtn = document.getElementById('sig-l');
+    const sigRBtn = document.getElementById('sig-r');
+    const hornBtn = document.getElementById('horn-btn');
+    [sigLBtn, sigRBtn, hornBtn].forEach((el) => {
+      el?.addEventListener('pointerdown', (e) => e.stopPropagation());
+    });
+
+    sigLBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (!requireEngine('開啟左轉燈')) return;
       state.signal = state.signal === 'L' ? null : 'L';
       if (!state.signal && !state.hazardOn) playClick(460, 0.04, 0.12);
       showToast(state.signal === 'L' ? '◀ 左轉方向燈' : '左轉方向燈關閉');
       render();
     });
-    document.getElementById('sig-r').addEventListener('click', () => {
+    sigRBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (!requireEngine('開啟右轉燈')) return;
       state.signal = state.signal === 'R' ? null : 'R';
       if (!state.signal && !state.hazardOn) playClick(460, 0.04, 0.12);
@@ -2614,51 +2754,161 @@
       stalkBox.addEventListener(ev, () => { stalkStartY = null; });
     });
 
-    // Steering wheel drag-to-steer + horn hotspot over real MINI wing emblem
+    // Real Rotating MINI Steering Wheel (true tangential rim rotation + smooth center drag + caster return!)
     const wheel = document.getElementById('steering-wheel');
-    let dragStartX = null;
-    let startAngle = 0;
+    let wheelPointerId = null;
+    let prevPtrX = 0;
+    let prevPtrY = 0;
+    let visualWheelDragDeg = 0;
+
     wheel.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('#horn-btn')) return;
-      if (!requireEngine('轉動方向盤')) return;
-      dragStartX = e.clientX;
-      startAngle = state.steerAngle;
+      if (e.target.closest('#horn-btn, #sig-l, #sig-r')) return;
+      wheelPointerId = e.pointerId;
+      prevPtrX = e.clientX;
+      prevPtrY = e.clientY;
+      visualWheelDragDeg = smoothedSteer * 2.8;
       wheel.setPointerCapture?.(e.pointerId);
     });
     wheel.addEventListener('pointermove', (e) => {
-      if (dragStartX === null) return;
-      const dx = e.clientX - dragStartX;
-      state.steerAngle = Math.max(-45, Math.min(45, startAngle + dx * 0.65));
-      document.getElementById('veh-angle').textContent = `${Math.round(state.steerAngle)}°`;
-      document.getElementById('nav-arrow').setAttribute('transform', `translate(150, 68) rotate(${state.steerAngle * 0.7})`);
+      if (wheelPointerId !== e.pointerId) return;
+      const rect = wheel.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const r = Math.max(24, rect.width * 0.5);
+      const dx = e.clientX - prevPtrX;
+      const dy = e.clientY - prevPtrY;
+      prevPtrX = e.clientX;
+      prevPtrY = e.clientY;
+
+      const rx = e.clientX - cx;
+      const ry = e.clientY - cy;
+      const dist = Math.hypot(rx, ry);
+      let dDeg = 0;
+      if (dist > r * 0.28) {
+        // Clockwise unit tangent at current rim touch point: (-ry/dist, rx/dist)
+        const tx = -ry / dist;
+        const ty = rx / dist;
+        const tangDist = dx * tx + dy * ty;
+        dDeg = (tangDist / Math.max(dist, r * 0.52)) * (180 / Math.PI) * 1.15;
+      } else {
+        // Smooth horizontal fallback near the hub center
+        dDeg = (dx / r) * 115;
+      }
+      visualWheelDragDeg = Math.max(-126, Math.min(126, visualWheelDragDeg + dDeg));
+      state.steerAngle = visualWheelDragDeg / 2.8;
     });
-    const endWheel = () => {
-      if (dragStartX === null) return;
-      dragStartX = null;
+    const endWheel = (e) => {
+      if (wheelPointerId === null) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== wheelPointerId) return;
+      wheelPointerId = null;
       state.steerAngle = 0;
-      render();
     };
     wheel.addEventListener('pointerup', endWheel);
     wheel.addEventListener('pointercancel', endWheel);
 
+    // Interactive Multi-Touch Footwell Pedals: Brake (煞車) & Gas (油門)
+    const brakeBtn = document.getElementById('pedal-brake');
+    const gasBtn = document.getElementById('pedal-gas');
+
+    const setBrakeState = (pressed, fromUser = true) => {
+      if (state.brakePressed === pressed) return;
+      state.brakePressed = pressed;
+      brakeBtn?.classList.toggle('pressed', pressed);
+      if (pressed && fromUser) {
+        if (Math.abs(roadSpeed) > 3) {
+          playBrakeSound(Math.min(1, Math.abs(roadSpeed) / 55));
+          showToast('🛑 煞車減速停車中...');
+        } else if (state.engineOn && (state.gear === 'D' || state.gear === 'R')) {
+          state.brakeStopped = true;
+          playClick(340, 0.05, 0.16);
+          showToast('🛑 已踩住煞車停車（按油門可再出發）');
+        } else {
+          playClick(340, 0.045, 0.14);
+        }
+      }
+    };
+
+    const setGasState = (pressed, fromUser = true) => {
+      if (state.gasPressed === pressed) return;
+      if (pressed && !state.engineOn) {
+        if (fromUser) requireEngine('踩油門加速');
+        return;
+      }
+      state.gasPressed = pressed;
+      gasBtn?.classList.toggle('pressed', pressed);
+      if (pressed && fromUser) {
+        state.brakeStopped = false;
+        if (state.gear === 'D') {
+          showToast('🚀 油門加速前進中！');
+        } else if (state.gear === 'R') {
+          showToast('🔄 油門加速倒車中！');
+        } else {
+          showToast('💨 空檔催油門！轟隆隆～（打 D 檔就能開動）');
+        }
+      }
+    };
+
+    if (brakeBtn) {
+      let brakePointerId = null;
+      brakeBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        brakePointerId = e.pointerId;
+        brakeBtn.setPointerCapture?.(e.pointerId);
+        setBrakeState(true, true);
+      });
+      const releaseBrake = (e) => {
+        if (brakePointerId !== null && e && e.pointerId !== brakePointerId) return;
+        brakePointerId = null;
+        setBrakeState(false, false);
+      };
+      brakeBtn.addEventListener('pointerup', releaseBrake);
+      brakeBtn.addEventListener('pointercancel', releaseBrake);
+      brakeBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
+    if (gasBtn) {
+      let gasPointerId = null;
+      gasBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        gasPointerId = e.pointerId;
+        gasBtn.setPointerCapture?.(e.pointerId);
+        setGasState(true, true);
+      });
+      const releaseGas = (e) => {
+        if (gasPointerId !== null && e && e.pointerId !== gasPointerId) return;
+        gasPointerId = null;
+        setGasState(false, false);
+      };
+      gasBtn.addEventListener('pointerup', releaseGas);
+      gasBtn.addEventListener('pointercancel', releaseGas);
+      gasBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+
     window.addEventListener('keydown', (e) => {
-      if (!state.engineOn) return;
-      if (e.key === 'ArrowLeft') {
-        state.steerAngle = -36;
-        document.getElementById('veh-angle').textContent = '-36°';
-      } else if (e.key === 'ArrowRight') {
-        state.steerAngle = 36;
-        document.getElementById('veh-angle').textContent = '36°';
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+        state.steerAngle = -38;
+      } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+        state.steerAngle = 38;
+      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        if (!e.repeat) setGasState(true, true);
+      } else if (e.key === 'ArrowDown' || e.key === ' ') {
+        if (e.key === ' ') e.preventDefault();
+        if (!e.repeat) setBrakeState(true, true);
       }
     });
     window.addEventListener('keyup', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
         state.steerAngle = 0;
-        document.getElementById('veh-angle').textContent = '0°';
+      } else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        setGasState(false, false);
+      } else if (e.key === 'ArrowDown' || e.key === ' ') {
+        setBrakeState(false, false);
       }
     });
 
-    document.getElementById('horn-btn').addEventListener('click', (e) => {
+    hornBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       playHorn();
       showToast('📢 叭叭！（MINI 雙音喇叭）');
