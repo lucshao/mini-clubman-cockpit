@@ -5,11 +5,15 @@
      STATE — Authentic 2013 MINI Cooper Clubman (R55 LCI) LHD
      ========================================================= */
   const MOOD_PRESETS = [
-    { id: 'amber', label: '香檳暖橘' },
-    { id: 'blue',  label: '冰川藍' },
-    { id: 'green', label: '英倫綠' },
-    { id: 'red',   label: '辣椒紅' },
-    { id: 'off',   label: '關閉' }
+    { id: 'amber',  label: '香檳暖橘' },
+    { id: 'blue',   label: '冰川藍' },
+    { id: 'green',  label: '英倫綠' },
+    { id: 'red',    label: '辣椒紅' },
+    { id: 'purple', label: '魅惑紫' },
+    { id: 'pink',   label: '櫻花粉' },
+    { id: 'cyan',   label: '極光青' },
+    { id: 'gold',   label: '皇家金' },
+    { id: 'off',    label: '關閉' }
   ];
 
   const state = {
@@ -23,6 +27,7 @@
     windowLeftOpen: false,
     windowRightOpen: false,
     moodIndex: 0,
+    moodAuto: false,
     acOn: false,
     climatePower: false,
     autoMode: false,
@@ -173,6 +178,7 @@
     stopEngineHumNow();
     if (blinkerTimer) { clearInterval(blinkerTimer); blinkerTimer = null; }
     if (parkBeepTimer) { clearInterval(parkBeepTimer); parkBeepTimer = null; }
+    if (moodAutoTimer) { clearInterval(moodAutoTimer); moodAutoTimer = null; }
     stopHtmlSfx();
     if (audioCtx && audioCtx.state === 'running') {
       try { audioCtx.suspend().catch(() => {}); } catch (_) {}
@@ -192,6 +198,7 @@
     syncRadioTimer();
     syncReverseBeep();
     updateEngineHumAudio();
+    syncMoodAutoTimer();
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -689,6 +696,38 @@
     engineHumGain.gain.setTargetAtTime(gain, ctx.currentTime, 0.15);
   }
 
+  let moodAutoTimer = null;
+  let moodHue = 28;
+
+  function syncMoodAutoTimer() {
+    const cockpit = document.getElementById('cockpit-root');
+    const active = state.engineOn && state.moodAuto && !isPageHidden && !document.hidden;
+    if (active && !moodAutoTimer) {
+      const applyHue = () => {
+        if (!cockpit) return;
+        const h = Math.round(moodHue % 360);
+        cockpit.style.setProperty('--mood-color', `hsl(${h}, 96%, 60%)`);
+        cockpit.style.setProperty('--mood-soft', `hsla(${h}, 96%, 60%, 0.28)`);
+      };
+      applyHue();
+      moodAutoTimer = setInterval(() => {
+        if (!state.engineOn || !state.moodAuto || isPageHidden || document.hidden) return;
+        moodHue = (moodHue + 2.2) % 360;
+        applyHue();
+      }, 45);
+    } else if (!active && moodAutoTimer) {
+      clearInterval(moodAutoTimer);
+      moodAutoTimer = null;
+      if (cockpit && !state.moodAuto) {
+        cockpit.style.removeProperty('--mood-color');
+        cockpit.style.removeProperty('--mood-soft');
+      }
+    } else if (!state.moodAuto && cockpit) {
+      cockpit.style.removeProperty('--mood-color');
+      cockpit.style.removeProperty('--mood-soft');
+    }
+  }
+
   function syncBlinkerTimer() {
     const needBlink = (state.hazardOn || (state.engineOn && state.signal !== null)) && !isPageHidden && !document.hidden;
     if (needBlink && !blinkerTimer) {
@@ -706,17 +745,38 @@
       blinkerTimer = null;
       blinkerPhase = false;
       applyBlinkVisual();
-    } else if (!needBlink) {
-      blinkerPhase = false;
+    } else {
+      if (!needBlink) blinkerPhase = false;
       applyBlinkVisual();
     }
   }
 
   function applyBlinkVisual() {
+    const leftOn = blinkerPhase && (state.hazardOn || (state.engineOn && state.signal === 'L'));
+    const rightOn = blinkerPhase && (state.hazardOn || (state.engineOn && state.signal === 'R'));
+    const hazOn = blinkerPhase && state.hazardOn;
+
     const bL = document.getElementById('blink-l');
     const bR = document.getElementById('blink-r');
-    bL.classList.toggle('active', blinkerPhase && (state.hazardOn || (state.engineOn && state.signal === 'L')));
-    bR.classList.toggle('active', blinkerPhase && (state.hazardOn || (state.engineOn && state.signal === 'R')));
+    if (bL) bL.classList.toggle('active', leftOn);
+    if (bR) bR.classList.toggle('active', rightOn);
+
+    const sigL = document.getElementById('sig-l');
+    const sigR = document.getElementById('sig-r');
+    if (sigL) {
+      sigL.classList.toggle('armed', state.engineOn && state.signal === 'L');
+      sigL.classList.toggle('blink-lit', leftOn);
+    }
+    if (sigR) {
+      sigR.classList.toggle('armed', state.engineOn && state.signal === 'R');
+      sigR.classList.toggle('blink-lit', rightOn);
+    }
+
+    const hazBtn = document.getElementById('btn-hazard');
+    if (hazBtn) {
+      hazBtn.classList.toggle('armed', state.hazardOn);
+      hazBtn.classList.toggle('blink-lit', hazOn);
+    }
   }
 
   function syncRadioTimer() {
@@ -1476,9 +1536,7 @@
     document.getElementById('lcd-ac').classList.toggle('ac-on', on && state.acOn);
     document.getElementById('btn-auto').classList.toggle('active', on && state.autoMode);
     document.getElementById('btn-ac').classList.toggle('on-blue', on && state.acOn);
-    document.getElementById('btn-recirc').classList.toggle('on-amber', state.engineOn && state.recirc);
     document.getElementById('btn-rain').classList.toggle('on-blue', state.rainOn);
-    document.getElementById('btn-hazard').classList.toggle('blinking', state.hazardOn);
 
     document.querySelectorAll('#fan-bars .fan-bar').forEach((b, idx) => {
       b.classList.toggle('lit', on && idx < state.fanLevel);
@@ -1489,11 +1547,18 @@
     document.getElementById('passenger-vent-tag').textContent = `❄ ${state.cabinTemp}°C · ${state.fanLevel}格`;
     updateFanAudio();
 
-    // Mood Light Button
+    // Mood Light Button (8 solid colors + long-press auto-rainbow!)
     const mood = MOOD_PRESETS[state.moodIndex];
     const moodBtn = document.getElementById('btn-mood');
-    moodBtn.classList.toggle('active', mood.id !== 'off');
-    moodBtn.querySelector('span').textContent = mood.id === 'off' ? '💡 關' : `💡 ${mood.label.slice(0, 2)}`;
+    if (cockpit && state.moodAuto) {
+      cockpit.classList.remove('mood-off');
+    }
+    moodBtn.classList.toggle('active', state.moodAuto || mood.id !== 'off');
+    moodBtn.classList.toggle('mood-auto', state.engineOn && state.moodAuto);
+    moodBtn.querySelector('span').textContent = state.moodAuto
+      ? '🌈 多彩'
+      : (mood.id === 'off' ? '💡 關' : `💡 ${mood.label.slice(0, 2)}`);
+    syncMoodAutoTimer();
 
     // Clubman Vehicle Status Diagram
     const diag = document.getElementById('mini-diagram-box');
@@ -1501,8 +1566,6 @@
     document.getElementById('veh-doors').textContent = state.splitDoorsOpen ? '尾門開' : '尾門關';
     document.getElementById('veh-angle').textContent = `${Math.round(state.steerAngle)}°`;
 
-    document.getElementById('sig-l').classList.toggle('active', state.engineOn && state.signal === 'L');
-    document.getElementById('sig-r').classList.toggle('active', state.engineOn && state.signal === 'R');
     syncBlinkerTimer();
     syncReverseBeep();
     syncRadioTimer();
@@ -1573,10 +1636,33 @@
 
   function cycleMoodLight() {
     if (!requireEngine('切換車室氛圍燈')) return;
+    if (state.moodAuto) {
+      state.moodAuto = false;
+      const mood = MOOD_PRESETS[state.moodIndex];
+      if (mood.id === 'off') state.moodIndex = 0;
+      playClick(920, 0.05, 0.18);
+      showToast(`✨ 切回單色氛圍燈：${MOOD_PRESETS[state.moodIndex].label}（長按開啟多彩）`);
+      render();
+      return;
+    }
     state.moodIndex = (state.moodIndex + 1) % MOOD_PRESETS.length;
     const mood = MOOD_PRESETS[state.moodIndex];
     playClick(mood.id === 'off' ? 440 : 980, 0.05, 0.18);
-    showToast(mood.id === 'off' ? '💡 車室氛圍燈已關閉' : `✨ MINI 車室氛圍燈：${mood.label}`);
+    showToast(mood.id === 'off' ? '💡 車室氛圍燈已關閉（長按可開多彩）' : `✨ MINI 車室氛圍燈：${mood.label}（長按多彩變換）`);
+    render();
+  }
+
+  function toggleMoodAuto() {
+    if (!requireEngine('開啟多彩氛圍燈')) return;
+    state.moodAuto = !state.moodAuto;
+    if (state.moodAuto) {
+      if (MOOD_PRESETS[state.moodIndex].id === 'off') state.moodIndex = 0;
+      playChime([523.25, 659.25, 783.99, 1046.5], 0.16);
+      showToast('🌈 氣氛燈多彩自動變換啟動！（短按可切回單色）');
+    } else {
+      playClick(640, 0.05, 0.16);
+      showToast(`✨ 已切回單色氛圍燈：${MOOD_PRESETS[state.moodIndex].label}`);
+    }
     render();
   }
 
@@ -1739,14 +1825,6 @@
       render();
     });
 
-    document.getElementById('btn-recirc').addEventListener('click', () => {
-      if (!requireEngine('切換循環')) return;
-      state.recirc = !state.recirc;
-      playClick(state.recirc ? 820 : 480, 0.05, 0.16);
-      showToast(state.recirc ? '車內循環開啟' : '車外空氣循環（已切換）');
-      render();
-    });
-
     document.getElementById('btn-rain').addEventListener('click', () => {
       state.rainOn = !state.rainOn;
       playClick(680, 0.06, 0.18);
@@ -1788,7 +1866,7 @@
 
     document.getElementById('mini-diagram-box').addEventListener('click', toggleSplitDoors);
 
-    // Gears (P / R / N / D) + Mood Light
+    // Gears (P / R / N / D) + Mood Light (short tap: cycle colors; long press: auto rainbow)
     document.querySelectorAll('.gear-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextGear = btn.dataset.gear;
@@ -1822,7 +1900,35 @@
       });
     });
 
-    document.getElementById('btn-mood').addEventListener('click', cycleMoodLight);
+    const moodBtnEl = document.getElementById('btn-mood');
+    let moodHoldTimer = null;
+    let moodLongTriggered = false;
+    const clearMoodHold = () => {
+      if (moodHoldTimer) {
+        clearTimeout(moodHoldTimer);
+        moodHoldTimer = null;
+      }
+    };
+    moodBtnEl.addEventListener('pointerdown', () => {
+      clearMoodHold();
+      moodLongTriggered = false;
+      moodHoldTimer = setTimeout(() => {
+        moodHoldTimer = null;
+        moodLongTriggered = true;
+        toggleMoodAuto();
+      }, 480);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
+      moodBtnEl.addEventListener(ev, clearMoodHold);
+    });
+    moodBtnEl.addEventListener('contextmenu', (e) => e.preventDefault());
+    moodBtnEl.addEventListener('click', () => {
+      if (moodLongTriggered) {
+        moodLongTriggered = false;
+        return;
+      }
+      cycleMoodLight();
+    });
 
     document.querySelectorAll('.screen-tab').forEach((tab) => {
       tab.addEventListener('click', () => {

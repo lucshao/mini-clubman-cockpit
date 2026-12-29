@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=7" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=7" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=7" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="manifest" href="./manifest.json?v=8" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=8" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -39,10 +39,10 @@
     <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
 
     <!-- =====================================================
-         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v7)
+         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v8)
          Built directly on the real 839x414 LHD Hyde Park dashboard photo
          with live animated Pepper White twin-champagne-stripe hood & road
-         shining through the real windshield opening + Ambient LED Light Strips!
+         + Multi-Color / Auto-Rainbow Ambient LED Light Strips!
          ===================================================== -->
     <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman Hyde Park 左駕實拍駕艙模擬器">
       <div class="cockpit-stage" id="cockpit-stage">
@@ -60,7 +60,11 @@
         <!-- LAYER 2: Real 2013 MINI Clubman Hyde Park LHD Dashboard Photo (Transparent Windshield Cutout) -->
         <img class="dashboard-photo" src="./assets/dashboard_hydepark.png" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕儀表板實拍圖" draggable="false" />
 
-        <!-- LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips (Windshield Perimeter + Glossy Trim Panel Perimeters) -->
+        <!-- LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips
+             - Windshield sides & bottom cowl ONLY (NO top horizontal bar!)
+             - Passenger glossy trim panel perimeter
+             - Driver glossy trim panel perimeter (visible THROUGH steering wheel openings & flanking left-center vent!)
+             - Left & right door glossy elliptical rings -->
         <svg class="ambient-led-svg" viewBox="0 0 839 414" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
             <filter id="ledHalo" x="-15%" y="-15%" width="130%" height="130%">
@@ -73,19 +77,33 @@
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
-            <!-- Mask out the circular steering wheel so cowl & driver trim light strips tuck naturally behind the wheel rim -->
+            <!-- Solid steering wheel circle mask for the windshield cowl strip -->
             <mask id="behindWheelMask">
               <rect width="839" height="414" fill="white" />
               <circle cx="159.5" cy="233.5" r="139" fill="black" />
             </mask>
+            <!-- Hollow steering wheel rim + spokes + hub + tachometer mask so behind-wheel glossy trim lights shine through the wheel openings! -->
+            <mask id="behindWheelHardwareMask">
+              <rect width="839" height="414" fill="white" />
+              <!-- Outer steering wheel leather rim -->
+              <circle cx="159.5" cy="233.5" r="126" fill="none" stroke="black" stroke-width="28" />
+              <!-- Center airbag hub -->
+              <circle cx="159.5" cy="236" r="59" fill="black" />
+              <!-- Left, right & bottom steering wheel spokes -->
+              <rect x="34" y="213" width="84" height="54" rx="14" fill="black" />
+              <rect x="200" y="213" width="84" height="54" rx="14" fill="black" />
+              <rect x="132" y="276" width="56" height="86" rx="12" fill="black" />
+              <!-- Column tachometer pod -->
+              <circle cx="187.5" cy="157" r="44" fill="black" />
+            </mask>
             <!-- All Ambient LED Paths grouped for reuse in halo + neon core + bright inner filament -->
             <g id="ambient-strip-paths">
-              <!-- 1. Windshield Perimeter Strip (Top Header + Left/Right A-Pillars + Curved Dashboard Cowl) -->
-              <path mask="url(#behindWheelMask)" d="M 35 2.5 L 804 2.5 L 802 22 L 799 44 L 796 66 L 792 84 Q 786 101 774 111 Q 760 119 742 118 Q 665 106 585 101 Q 490 96.5 420 96.5 Q 340 97 240 102 Q 160 108 86 118 Q 68 117 55 101 Q 46 86 41 66 L 38 44 L 35 22 Z" />
-              <!-- 2. Passenger Glossy Trim Panel Perimeter (Right Pepper White Piano-Finish Panel around Center-Right Vent to Far-Right Vent) -->
+              <!-- 1. Windshield Left A-Pillar + Curved Cowl + Right A-Pillar ONLY (Top bar removed!) -->
+              <path mask="url(#behindWheelMask)" d="M 35 2.5 L 35 22 L 38 44 L 41 66 Q 46 86 55 101 Q 68 117 86 118 Q 160 108 240 102 Q 340 97 420 96.5 Q 490 96.5 585 101 Q 665 106 742 118 Q 760 119 774 111 Q 786 101 792 84 L 796 66 L 799 44 L 802 22 L 804 2.5" />
+              <!-- 2. Passenger Glossy Trim Panel Perimeter (Right Pepper White Piano-Finish Panel) -->
               <path d="M 569 179 Q 652 184 736 192 Q 741 212 737 231 Q 635 235 503 236 Q 501 230 508 219 Q 521 230 541 228 Q 566 223 569 179 Z" />
-              <!-- 3. Driver Glossy Trim Panel Perimeter (Left Side flanking Center-Left Vent & behind Steering Wheel) -->
-              <path mask="url(#behindWheelMask)" d="M 273 185 Q 274 222 303 228 Q 324 230 338 214 L 343 235 Q 305 236 266 235 Z" />
+              <!-- 3. Driver Glossy Trim Panel Perimeter BEHIND Steering Wheel & flanking Center-Left Vent -->
+              <path mask="url(#behindWheelHardwareMask)" d="M 94 191 Q 180 184 273 187 Q 274 222 303 228 Q 324 230 338 214 L 343 235 Q 240 237 94 233 Z" />
               <!-- 4. Left & Right Door Glossy Elliptical Trim Rings -->
               <path d="M 1 284 Q 24 308 25 355 Q 23 390 16 413" />
               <path d="M 1 327 Q 11 345 10 375 Q 7 398 1 413" />
@@ -153,6 +171,14 @@
           <button class="stalk-btn down" id="stalk-down" type="button">▼ 雨刷</button>
           <div class="stalk-status" id="stalk-status">雨刷: 關</div>
         </div>
+
+        <!-- E0. Red Triangular Hazard Warning Button Above Center Screen & Below Windshield Cowl -->
+        <button class="btn-hazard hazard-top-spot" id="btn-hazard" type="button" aria-label="雙黃警示燈" title="雙黃警示燈">
+          <svg class="hazard-tri-svg" viewBox="0 0 36 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <polygon points="18,3 33,29 3,29" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" />
+            <polygon points="18,10.5 26.2,24.8 9.8,24.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" />
+          </svg>
+        </button>
 
         <!-- E. Center Giant Speedometer Live Perimeter Needle Overlay -->
         <svg class="speedo-ring-overlay" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -283,13 +309,12 @@
         </div>
 
         <!-- G. Center Lower Stack (Below Center Screen):
-             ALL Retained Controls Cleanly Arranged in 4 Rows:
-             - Row 1: Temp (- / 23°C / +) + AUTO + Hazard (⚠)
-             - Row 2: Fan (- / 7 Bars / +) + A/C + 循環
-             - Row 3: 音響 + 下雨 + 氛圍燈
+             - Row 1: Wide Temperature Display (- / BIG 23°C / +) + AUTO
+             - Row 2: Wide Fan Speed Display (- / 7 Bars / +) + ❄ A/C
+             - Row 3: 音響 + 下雨 + 氛圍燈（短按換色／長按多彩自動變換）
              - Row 4: P / R / N / D Shifter Pills -->
         <div class="center-lower-stack" id="center-lower-stack" aria-label="中央螢幕下方控制區">
-          <!-- Row 1: Temperature + AUTO + Hazard -->
+          <!-- Row 1: Wide Temperature Display + AUTO -->
           <div class="cs-row cs-row-temp">
             <div class="temp-group">
               <button class="dial-step" id="temp-minus" type="button" aria-label="降低溫度">−</button>
@@ -303,10 +328,9 @@
               <button class="dial-step" id="temp-plus" type="button" aria-label="升高溫度">+</button>
             </div>
             <button class="btn-auto" id="btn-auto" type="button">AUTO</button>
-            <button class="btn-hazard" id="btn-hazard" type="button" aria-label="雙黃警示燈" title="雙黃警示燈">⚠</button>
           </div>
 
-          <!-- Row 2: Fan Speed + A/C + Recirculate -->
+          <!-- Row 2: Wide Fan Speed Display + A/C -->
           <div class="cs-row cs-row-fan">
             <div class="fan-group">
               <button class="wing-btn" id="fan-minus" type="button" aria-label="減少風量">−</button>
@@ -321,15 +345,14 @@
               </div>
               <button class="wing-btn" id="fan-plus" type="button" aria-label="增加風量">+</button>
             </div>
-            <button class="hw-btn cs-pill" id="btn-ac" type="button"><span class="led"></span><span>❄A/C</span></button>
-            <button class="hw-btn cs-pill" id="btn-recirc" type="button"><span class="led"></span><span>循環</span></button>
+            <button class="hw-btn cs-pill ac-wide-btn" id="btn-ac" type="button"><span class="led"></span><span>❄ A/C</span></button>
           </div>
 
-          <!-- Row 3: Audio + Rain + Mood Light -->
+          <!-- Row 3: Audio + Rain + Mood Light (short tap: cycle 8 colors; long press: auto rainbow) -->
           <div class="cs-row cs-row-util">
             <button class="hw-btn cs-pill" id="btn-audio-short" type="button"><span>🎵 音響</span></button>
             <button class="hw-btn cs-pill" id="btn-rain" type="button"><span class="led"></span><span>🌧 下雨</span></button>
-            <button class="hw-btn cs-pill mood-pill active" id="btn-mood" type="button"><span>💡 香檳</span></button>
+            <button class="hw-btn cs-pill mood-pill active" id="btn-mood" type="button" title="短按切換8種氣氛燈色，長按啟動多彩自動變換"><span>💡 香檳</span></button>
           </div>
 
           <!-- Row 4: Gear Shifter (P / R / N / D) -->
@@ -392,6 +415,6 @@
   </main>
 
   <div class="camera-flash" id="camera-flash"></div>
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>
