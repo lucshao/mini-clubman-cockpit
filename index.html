@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=13" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=13" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=13" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="manifest" href="./manifest.json?v=14" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=14" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=14" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -39,14 +39,17 @@
     <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
 
     <!-- =====================================================
-         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK LHD COCKPIT (v11)
-         True 60fps 3D Coastal Highway + Rotating Real MINI Steering Wheel
-         + Interactive Brake & Gas Pedals!
+         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK WIDE COCKPIT (v14)
+         Exact 1344:682 Evoque-proportion wide cabin POV:
+         - Tall ~37% panoramic front windshield + Pepper White twin-stripe hood (~1/3)
+         - Transparent left & right front door side windows + Cool Champagne wing mirrors
+         - Exact inner .dash-controls-frame preserving 100% pixel-lock for all controls
          ===================================================== -->
-    <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman Hyde Park 左駕實拍駕艙模擬器">
+    <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman Hyde Park 左駕廣角實拍駕艙模擬器">
       <div class="cockpit-stage" id="cockpit-stage">
 
-        <!-- LAYER 1: Live 60FPS 3D Coastal Highway Canvas + Real Transparent Pepper White Twin-Stripe Hood Overlay -->
+        <!-- LAYER 1: Live 60FPS 3D Coastal Highway Canvas (spans tall windshield + left/right door windows!)
+             + Real Transparent Pepper White Twin-Stripe Hood Overlay framed strictly inside front windshield -->
         <div class="windshield-zone" id="windshield-zone">
           <canvas id="road-canvas"></canvas>
           <img class="windshield-img" id="windshield-img" src="./assets/hood_overlay.png" alt="2013 MINI Cooper Clubman 奶油白雙條香檳飾條引擎蓋" draggable="false" />
@@ -56,56 +59,50 @@
           <canvas id="windshield-canvas"></canvas>
         </div>
 
-        <!-- LAYER 2: Real 2013 MINI Clubman Hyde Park LHD Dashboard Photo (Spoke-Free Interior Backdrop for True Rotating Wheel) -->
-        <img class="dashboard-photo" src="./assets/dashboard_hydepark_nowheel.png" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕儀表板實拍圖" draggable="false" />
+        <!-- LAYER 2: Wide-Angle 2013 MINI Clubman Hyde Park LHD Cabin Photo (1344x682, Transparent Front & Side Glass) -->
+        <img class="dashboard-photo" src="./assets/dashboard_hydepark_wide.png" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕廣角儀表板實拍圖" draggable="false" />
 
-        <!-- LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips
-             - Windshield sides & bottom cowl ONLY (NO top horizontal bar!)
-             - Passenger glossy trim panel perimeter
-             - Driver glossy trim panel perimeter (naturally masked in real time by the rotating steering wheel above it!)
-             - Left & right door glossy elliptical rings -->
-        <svg class="ambient-led-svg" viewBox="0 0 839 414" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <!-- LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips (1344x682 Wide Cabin Coordinates)
+             - Tall Left & Right A-Pillars + Curved Cowl ONLY (NO top horizontal bar!)
+             - Passenger & Driver Glossy Trim Panels (mapped cleanly to inner dashboard rect)
+             - Full Left & Right Door Glossy Elliptical Trim Rings -->
+        <svg class="ambient-led-svg" viewBox="0 0 1344 682" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
             <filter id="ledHalo" x="-15%" y="-15%" width="130%" height="130%">
-              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feGaussianBlur stdDeviation="5.5" result="blur" />
             </filter>
             <filter id="ledCoreGlow" x="-10%" y="-10%" width="120%" height="120%">
-              <feGaussianBlur stdDeviation="1.4" result="b" />
+              <feGaussianBlur stdDeviation="1.8" result="b" />
               <feMerge>
                 <feMergeNode in="b" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
-            <!-- Solid steering wheel circle mask for the windshield cowl strip -->
+            <!-- Solid steering wheel circle mask in 1344x682 coords for the windshield cowl strip -->
             <mask id="behindWheelMask">
-              <rect width="839" height="414" fill="white" />
-              <circle cx="158.5" cy="234.75" r="139" fill="black" />
+              <rect width="1344" height="682" fill="white" />
+              <circle cx="324.3" cy="435.3" r="185" fill="black" />
             </mask>
-            <!-- Column tachometer mask only (rotating steering wheel sits at higher z-index and naturally occludes the strip as it turns!) -->
+            <!-- Column tachometer mask in inner 839x414 space -->
             <mask id="behindWheelHardwareMask">
               <rect width="839" height="414" fill="white" />
               <circle cx="187.5" cy="157" r="44" fill="black" />
             </mask>
-            <!-- All Ambient LED Paths grouped for reuse in halo + neon core + bright inner filament -->
             <g id="ambient-strip-paths">
-              <!-- 1. Windshield Left A-Pillar + Curved Cowl + Right A-Pillar ONLY (Top bar removed!) -->
-              <path mask="url(#behindWheelMask)" d="M 35 2.5 L 35 22 L 38 44 L 41 66 Q 46 86 55 101 Q 68 117 86 118 Q 160 108 240 102 Q 340 97 420 96.5 Q 490 96.5 585 101 Q 665 106 742 118 Q 760 119 774 111 Q 786 101 792 84 L 796 66 L 799 44 L 802 22 L 804 2.5" />
-              <!-- 2. Passenger Glossy Trim Panel Perimeter (Right Pepper White Piano-Finish Panel) -->
-              <path d="M 569 179 Q 652 184 736 192 Q 741 212 737 231 Q 635 235 503 236 Q 501 230 508 219 Q 521 230 541 228 Q 566 223 569 179 Z" />
-              <!-- 3. Driver Glossy Trim Panel Perimeter BEHIND Steering Wheel & flanking Center-Left Vent -->
-              <path mask="url(#behindWheelHardwareMask)" d="M 94 191 Q 180 184 273 187 Q 274 222 303 228 Q 324 230 338 214 L 343 235 Q 240 237 94 233 Z" />
-              <!-- 4. Left & Right Door Glossy Elliptical Trim Rings -->
-              <path d="M 1 284 Q 24 308 25 355 Q 23 390 16 413" />
-              <path d="M 1 327 Q 11 345 10 375 Q 7 398 1 413" />
-              <path d="M 838 284 Q 812 308 810 355 Q 812 390 819 413" />
-              <path d="M 838 327 Q 828 345 829 375 Q 832 398 838 413" />
+              <!-- 1. Tall Windshield Left A-Pillar + Curved Cowl + Right A-Pillar ONLY (NO top bar!) -->
+              <path mask="url(#behindWheelMask)" d="M 153 26 L 157 95 L 163 165 L 171 218 Q 178 248 196 266 Q 214 278 238 276 Q 345 262 460 256 Q 585 251 672 250.5 Q 765 251 895 256 Q 1005 263 1108 278 Q 1134 279 1152 266 Q 1168 250 1175 218 L 1183 165 L 1189 95 L 1193 26" />
+              <!-- 2 & 3. Passenger + Driver Glossy Trim Panels (exact inner 839x414 transform) -->
+              <g transform="translate(113.11 122.45) scale(1.3327)">
+                <path d="M 569 179 Q 652 184 736 192 Q 741 212 737 231 Q 635 235 503 236 Q 501 230 508 219 Q 521 230 541 228 Q 566 223 569 179 Z" />
+                <path mask="url(#behindWheelHardwareMask)" d="M 94 191 Q 180 184 273 187 Q 274 222 303 228 Q 324 230 338 214 L 343 235 Q 240 237 94 233 Z" />
+              </g>
+              <!-- 4. Complete Left & Right Door Glossy Elliptical Trim Rings (cleanly clear of chrome door handles) -->
+              <path d="M 74 480 Q 118 506 144 562 Q 152 618 134 681" />
+              <path d="M 1270 480 Q 1226 506 1200 562 Q 1192 618 1210 681" />
             </g>
           </defs>
-          <!-- Wide soft ambient color wash -->
           <use href="#ambient-strip-paths" class="led-halo" filter="url(#ledHalo)" />
-          <!-- Crisp neon fiber-optic strip -->
           <use href="#ambient-strip-paths" class="led-core" filter="url(#ledCoreGlow)" />
-          <!-- Delicate bright inner fiber-optic filament -->
           <use href="#ambient-strip-paths" class="led-filament" />
         </svg>
 
@@ -113,8 +110,11 @@
         <div class="mood-ambient-glow" aria-hidden="true"></div>
 
         <!-- =================================================
-             LAYER 3: INTERACTIVE CONTROLS PIXEL-LOCKED TO PHOTO
+             LAYER 3: EXACT INNER DASHBOARD FRAME (839:414 LOCKED)
+             Maps pixel-for-pixel onto (113.11, 122.45, 1118.14, 551.74)
+             so every single control stays 100% locked to the real dash!
              ================================================= -->
+        <div class="dash-controls-frame">
 
         <!-- A. Column Tachometer Live Overlay (Needle + Blinkers + Digital Gear/Speed LCD) -->
         <div class="tach-overlay" aria-label="柱式單圓轉速表動態顯示">
@@ -422,11 +422,12 @@
           <div class="floating-tissue" id="floating-tissue">🧻</div>
         </div>
 
+        </div> <!-- /.dash-controls-frame -->
       </div>
     </section>
   </main>
 
   <div class="camera-flash" id="camera-flash"></div>
-  <script src="./app.js?v=11"></script>
+  <script src="./app.js?v=14"></script>
 </body>
 </html>

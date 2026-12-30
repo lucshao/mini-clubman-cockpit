@@ -1524,7 +1524,7 @@
   /* ---- Core True-3D Perspective Road Renderer (Shared by Front Windshield & Rear Camera!) ---- */
   function render3DRoadScene(ctx, W, H, opts) {
     const isRear = !!opts.isRear;
-    const baseHorizonY = H * (isRear ? 0.34 : 0.235);
+    const baseHorizonY = H * (isRear ? 0.34 : 0.355);
     const dir = isRear ? -1 : 1;
     const timeSec = performance.now() * 0.001;
     const rb = rainBlend;
@@ -2122,8 +2122,8 @@
       const nozzles = [cw * 0.37, cw * 0.63];
       nozzles.forEach((nx, idx) => {
         const targetX = idx === 0 ? cw * 0.31 : cw * 0.69;
-        const targetY = ch * 0.20;
-        const origY = ch * 0.64;
+        const targetY = ch * 0.28;
+        const origY = ch * 0.77;
         const grad = wctx.createLinearGradient(nx, origY, targetX, targetY);
         grad.addColorStop(0, 'rgba(205, 244, 255, 0.9)');
         grad.addColorStop(0.45, 'rgba(165, 232, 255, 0.48)');
@@ -2164,12 +2164,12 @@
     if (state.rainOn) {
       wctx.strokeStyle = 'rgba(215, 238, 255, 0.48)';
       wctx.lineWidth = 1.3;
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < 26; i++) {
         const rx = Math.random() * cw;
-        const ry = Math.random() * ch * 0.68;
+        const ry = Math.random() * ch * 0.80;
         wctx.beginPath();
         wctx.moveTo(rx, ry);
-        wctx.lineTo(rx - 4, ry + 16);
+        wctx.lineTo(rx - 4, ry + 18);
         wctx.stroke();
       }
     }
@@ -2215,8 +2215,8 @@
       state.washerActive = false;
     }
 
-    const p1x = cw * 0.36, p2x = cw * 0.68, py = ch * 0.68;
-    const armLen = Math.min(cw * 0.26, ch * 0.62);
+    const p1x = cw * 0.36, p2x = cw * 0.64, py = ch * 0.80;
+    const armLen = Math.min(cw * 0.25, ch * 0.70);
     droplets = droplets.filter((d) => {
       d.y += d.vy;
       if (shouldMove && (pointInSweptArc(d.x, d.y, p1x, py, armLen, wiperAngle) ||
