@@ -3000,7 +3000,15 @@
     setInterval(updateClock, 15000);
 
     if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => { reg.update().catch(() => {}); })
+        .catch(() => {});
     }
   }
 

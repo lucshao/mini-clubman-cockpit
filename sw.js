@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mini-clubman-cockpit-v17';
+const CACHE_NAME = 'mini-clubman-cockpit-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const ASSETS = [
   './app.js',
   './manifest.json',
   './assets/hood_overlay.png',
-  './assets/dashboard_hydepark_wide.png?v=17',
+  './assets/dashboard_hydepark_v14.png',
   './assets/steering_wheel.png',
   './icons/icon-180.png',
   './icons/icon-192.png',
@@ -29,14 +29,14 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-first for HTML/CSS/JS so updates appear immediately online, cache fallback offline
+// Network-first (bypassing 10-min GitHub Pages HTTP cache) for HTML/CSS/JS so updates appear immediately online
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const isCode = /\.(html|css|js|json)(\?|$)/.test(req.url) || req.mode === 'navigate';
   if (isCode) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
