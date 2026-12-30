@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MINI Clubman" />
-  <link rel="manifest" href="./manifest.json?v=15" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=15" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=15" />
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="manifest" href="./manifest.json?v=16" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=16" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png?v=16" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
 </head>
 <body>
   <!-- Portrait phone prompt -->
@@ -39,11 +39,8 @@
     <audio id="sfx-player" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
 
     <!-- =====================================================
-         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK WIDE COCKPIT (v15)
-         Exact 1344:682 Evoque-proportion wide cabin POV with sleek raked A-pillars:
-         - Tall ~37% panoramic front windshield + Pepper White twin-stripe hood (~1/3)
-         - Transparent left & right front door side windows + Cool Champagne wing mirrors
-         - Exact inner .dash-controls-frame preserving 100% pixel-lock for all controls
+         PHOTOREALISTIC 2013 MINI COOPER CLUBMAN HYDE PARK WIDE COCKPIT (v16)
+         Exact 1344:682 Evoque-proportion wide cabin POV with C2-smooth raked A-pillars
          ===================================================== -->
     <section class="cockpit-unified mood-amber" id="cockpit-root" aria-label="2013 MINI Cooper Clubman Hyde Park 左駕廣角實拍駕艙模擬器">
       <div class="cockpit-stage" id="cockpit-stage">
@@ -59,11 +56,11 @@
           <canvas id="windshield-canvas"></canvas>
         </div>
 
-        <!-- LAYER 2: Wide-Angle 2013 MINI Clubman Hyde Park LHD Cabin Photo (1344x682, Sleek Raked A-Pillars) -->
-        <img class="dashboard-photo" src="./assets/dashboard_hydepark_wide.png?v=15" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕廣角儀表板實拍圖" draggable="false" />
+        <!-- LAYER 2: Wide-Angle 2013 MINI Clubman Hyde Park LHD Cabin Photo (1344x682, C2-Smooth Raked A-Pillars) -->
+        <img class="dashboard-photo" src="./assets/dashboard_hydepark_wide.png?v=16" alt="2013 MINI Cooper Clubman Hyde Park Edition 左駕廣角儀表板實拍圖" draggable="false" />
 
         <!-- LAYER 2.5: Fiber-Optic Ambient Mood LED Light Strips (1344x682 Wide Cabin Coordinates)
-             - Sleek Raked Left & Right A-Pillars + Curved Cowl ONLY (NO top horizontal bar!)
+             - C2-Smooth Raked Left & Right A-Pillars + Curved Cowl ONLY (NO top horizontal bar!)
              - Passenger & Driver Glossy Trim Panels (mapped cleanly to inner dashboard rect)
              - Full Left & Right Door Glossy Elliptical Trim Rings -->
         <svg class="ambient-led-svg" viewBox="0 0 1344 682" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -89,8 +86,8 @@
               <circle cx="187.5" cy="157" r="44" fill="black" />
             </mask>
             <g id="ambient-strip-paths">
-              <!-- 1. Sleek Raked Windshield Left A-Pillar + Curved Cowl + Right A-Pillar ONLY (NO top bar!) -->
-              <path mask="url(#behindWheelMask)" d="M 81 26 L 92 60 L 107 100 L 124 140 L 140 180 L 155 215 Q 168 246 196 268 Q 214 278 238 276 Q 345 262 460 256 Q 585 251 672 250.5 Q 765 251 895 256 Q 1005 263 1108 278 Q 1134 279 1150 268 Q 1176 246 1188 215 L 1204 180 L 1220 140 L 1236 100 L 1252 60 L 1263 26" />
+              <!-- 1. C2-Smooth Raked Windshield Left A-Pillar + Curved Cowl + Right A-Pillar ONLY (NO top bar!) -->
+              <path mask="url(#behindWheelMask)" d="M 85 28 C 102 72 132 142 158 202 Q 174 244 198 267 Q 215 278 238 276 Q 345 262 460 256 Q 585 251 672 250.5 Q 765 251 895 256 Q 1005 263 1108 278 Q 1132 279 1148 267 Q 1172 244 1186 202 C 1212 142 1242 72 1259 28" />
               <!-- 2 & 3. Passenger + Driver Glossy Trim Panels (exact inner 839x414 transform) -->
               <g transform="translate(113.11 122.45) scale(1.3327)">
                 <path d="M 569 179 Q 652 184 736 192 Q 741 212 737 231 Q 635 235 503 236 Q 501 230 508 219 Q 521 230 541 228 Q 566 223 569 179 Z" />

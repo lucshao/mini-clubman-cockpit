@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mini-clubman-cockpit-v15';
+const CACHE_NAME = 'mini-clubman-cockpit-v16';
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const ASSETS = [
   './app.js',
   './manifest.json',
   './assets/hood_overlay.png',
-  './assets/dashboard_hydepark_wide.png?v=15',
+  './assets/dashboard_hydepark_wide.png?v=16',
   './assets/steering_wheel.png',
   './icons/icon-180.png',
   './icons/icon-192.png',
